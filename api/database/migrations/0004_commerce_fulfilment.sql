@@ -1,8 +1,10 @@
 CREATE TABLE `carts` (
   `id` CHAR(36) NOT NULL PRIMARY KEY, `user_id` CHAR(36) NOT NULL,
   `status` VARCHAR(24) NOT NULL DEFAULT 'active', `currency` CHAR(3) NOT NULL DEFAULT 'INR',
+  `active_user_id` CHAR(36) GENERATED ALWAYS AS (CASE WHEN `status` = 'active' THEN RTRIM(`user_id`) ELSE NULL END) STORED,
   `created_at` DATETIME NOT NULL, `updated_at` DATETIME NOT NULL,
-  UNIQUE KEY `uniq_active_user_cart` (`user_id`,`status`),
+  UNIQUE KEY `uniq_active_user_cart` (`active_user_id`),
+  KEY `idx_cart_user_status` (`user_id`,`status`),
   CONSTRAINT `fk_cart_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

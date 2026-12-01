@@ -18,10 +18,17 @@ foreach($files as $file){
         // Older Windows installations stored CRLF hashes. Accept only newline
         // equivalents; any actual SQL change must still stop the upgrade.
         $knownHashes=[$checksum,hash('sha256',(string)$sql),hash('sha256',str_replace("\n","\r\n",$normalizedSql))];
+        // Fresh installs create the corrected active-cart key directly. Older
+        // installations retain the equivalent schema after migration 0036.
+        if ($version === '0004_commerce_fulfilment'
+            && $checksum === '3ae8ba4ed9e2344c8a1b5ec9ea848701cf9e55968895376698cef5a1582fd253') {
+            $knownHashes[] = 'e0568ee2fdc812cccc68be4ec6807348ccf6e510ae03af927af77e319eba0240';
+        }
         // This migration was corrected for MariaDB's CHAR padding rules after
         // some installations had already applied the original equivalent SQL.
         if ($version === '0036_cart_active_only_unique'
-            && $checksum === '6261a0cd3a543fc1dfeb7592702702d0ae71e46ee1b0832fab6fb20028d197b3') {
+            && $checksum === '47d4c5b785b4d04c052dd06a9898975f69b155a84245fcba406e622a3287fb03') {
+            $knownHashes[] = '6261a0cd3a543fc1dfeb7592702702d0ae71e46ee1b0832fab6fb20028d197b3';
             $knownHashes[] = '7fb485d02668c67631cbc588f04636e7bd83d5a778871cb6cc3736b88a2c4f32';
             $knownHashes[] = '1c5262e729dfaf111e498818346afd5644d4b92090b6b5e7d5427849b83611ae';
             $knownHashes[] = '165fca27057563880542a768ee54d6f9a7b0345da493b3665f19a83024860984';
