@@ -24,7 +24,7 @@ jobs:
       DB_USER: root
       DB_PASS: root
       MAIL_TRANSPORT: log
-      PRIVATE_STORAGE_PATH: ${{ runner.temp }}/conscious-private
+      PRIVATE_STORAGE_PATH: /tmp/conscious-private
       BASE_URL: http://127.0.0.1:8080
 
     services:
