@@ -60,7 +60,7 @@ jobs:
         run: |
           mkdir -p "$PRIVATE_STORAGE_PATH" "$RUNNER_TEMP/conscious-web"
           ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/conscious-web/conscious"
-          php api/bin/migrate.php
+          php api/bin/migrate.php 2>&1 | tee "$RUNNER_TEMP/migration.log"
           php -S 127.0.0.1:8080 -t "$RUNNER_TEMP/conscious-web" "$GITHUB_WORKSPACE/tests/e2e/ci-router.php" > "$RUNNER_TEMP/php-server.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/php-server.pid"
           for attempt in {1..30}; do
@@ -96,6 +96,8 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: php-server-log
-          path: ${{ runner.temp }}/php-server.log
+          name: application-logs
+          path: |
+            ${{ runner.temp }}/migration.log
+            ${{ runner.temp }}/php-server.log
           retention-days: 14
