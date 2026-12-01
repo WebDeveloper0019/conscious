@@ -60,7 +60,11 @@ jobs:
         run: |
           mkdir -p "$PRIVATE_STORAGE_PATH" "$RUNNER_TEMP/conscious-web"
           ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/conscious-web/conscious"
-          php api/bin/migrate.php 2>&1 | tee "$RUNNER_TEMP/migration.log"
+          if ! php api/bin/migrate.php > "$RUNNER_TEMP/migration.log" 2>&1; then
+            migration_error=$(tail -n 20 "$RUNNER_TEMP/migration.log" | tr '\n' ' ')
+            echo "::error title=Database migration failed::$migration_error"
+            exit 1
+          fi
           php -S 127.0.0.1:8080 -t "$RUNNER_TEMP/conscious-web" "$GITHUB_WORKSPACE/tests/e2e/ci-router.php" > "$RUNNER_TEMP/php-server.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/php-server.pid"
           for attempt in {1..30}; do
