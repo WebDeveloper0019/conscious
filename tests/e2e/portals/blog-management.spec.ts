@@ -12,7 +12,7 @@ test.describe('professional blog management', () => {
     await page.goto('/admin/blogs');
     await expect(page.getByRole('heading', { name: 'Blog management' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Conscious Journal' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Create story' })).toHaveAttribute('href', '/conscious/admin/blogs/new');
+    await expect(page.getByRole('link', { name: 'Create story', exact: true })).toHaveAttribute('href', '/conscious/admin/blogs/new');
     await expect(page.locator('#ab-count')).not.toHaveText('Loading records…');
     await assertNoPHPErrors(page);
     await assertNoHorizontalScroll(page);

@@ -62,6 +62,8 @@ $routes = [
     '#^admin/blogs/new/?$#' => 'portals/modules/admin/blog-editor.php',
     '#^admin/blogs/([0-9a-fA-F-]{36})/edit/?$#' => 'portals/modules/admin/blog-editor.php?id=$1',
     '#^admin/blogs/([0-9a-fA-F-]{36})/?$#' => 'portals/modules/admin/blog-view.php?id=$1',
+    '#^admin/events/([0-9a-fA-F-]{36})/edit/?$#' => 'portals/modules/admin/event-editor.php?id=$1',
+    '#^admin/events/([0-9a-fA-F-]{36})/?$#' => 'portals/modules/admin/event-view.php?id=$1',
     '#^admin/([a-z-]+)/?$#' => 'portals/modules/admin/$1.php',
     '#^events/?$#' => 'events.php',
 ];
