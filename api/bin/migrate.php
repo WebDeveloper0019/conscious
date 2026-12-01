@@ -21,7 +21,8 @@ foreach($files as $file){
         // Fresh installs create the corrected active-cart key directly. Older
         // installations retain the equivalent schema after migration 0036.
         if ($version === '0004_commerce_fulfilment'
-            && $checksum === '3ae8ba4ed9e2344c8a1b5ec9ea848701cf9e55968895376698cef5a1582fd253') {
+            && $checksum === '4f4d7a2dc99f8de645e0f615a7ab411dba2e444ff2baa247154211089164e228') {
+            $knownHashes[] = '3ae8ba4ed9e2344c8a1b5ec9ea848701cf9e55968895376698cef5a1582fd253';
             $knownHashes[] = 'e0568ee2fdc812cccc68be4ec6807348ccf6e510ae03af927af77e319eba0240';
         }
         // This migration was corrected for MariaDB's CHAR padding rules after

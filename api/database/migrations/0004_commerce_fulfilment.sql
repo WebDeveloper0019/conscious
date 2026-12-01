@@ -1,12 +1,20 @@
 CREATE TABLE `carts` (
   `id` CHAR(36) NOT NULL PRIMARY KEY, `user_id` CHAR(36) NOT NULL,
   `status` VARCHAR(24) NOT NULL DEFAULT 'active', `currency` CHAR(3) NOT NULL DEFAULT 'INR',
-  `active_user_id` CHAR(36) GENERATED ALWAYS AS (CASE WHEN `status` = 'active' THEN RTRIM(`user_id`) ELSE NULL END) STORED,
+  `active_user_id` CHAR(36) NULL,
   `created_at` DATETIME NOT NULL, `updated_at` DATETIME NOT NULL,
   UNIQUE KEY `uniq_active_user_cart` (`active_user_id`),
   KEY `idx_cart_user_status` (`user_id`,`status`),
   CONSTRAINT `fk_cart_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TRIGGER `trg_carts_active_user_insert`
+BEFORE INSERT ON `carts` FOR EACH ROW
+SET NEW.`active_user_id` = CASE WHEN NEW.`status` = 'active' THEN RTRIM(NEW.`user_id`) ELSE NULL END;
+
+CREATE TRIGGER `trg_carts_active_user_update`
+BEFORE UPDATE ON `carts` FOR EACH ROW
+SET NEW.`active_user_id` = CASE WHEN NEW.`status` = 'active' THEN RTRIM(NEW.`user_id`) ELSE NULL END;
 
 CREATE TABLE `cart_items` (
   `id` CHAR(36) NOT NULL PRIMARY KEY, `cart_id` CHAR(36) NOT NULL,
