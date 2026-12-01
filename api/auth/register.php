@@ -49,6 +49,7 @@ try {
     if ($refCode !== '') { require_once __DIR__ . '/../lib/referral.php'; referral_attach_on_signup($id, $refCode); }
     [$sent,$mailError]=send_otp_email($email,$first,$otp);    if (!$sent) { error_log('OTP email failed: '.$mailError); throw new RuntimeException('mail'); }
     $db->commit();
+    set_customer_verification_ticket($email);
 } catch (Throwable $e) {
     if ($db->inTransaction()) $db->rollBack();
     json_response(502, ['success'=>false,'message'=>'We could not send the verification email. Please try again.']);
@@ -60,6 +61,6 @@ json_response(201, [
         ? 'Local test mode: your code was saved in api/data/mail-outbox, not sent to email.'
         : 'We sent a 6-digit verification code to your email.',
     'requiresVerification'=>true,
-    'email'=>$email,
+    'email_masked'=>masked_verification_email($email),
     'redirect'=>'verify-email.php'
 ]);

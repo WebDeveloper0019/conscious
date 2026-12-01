@@ -1,28 +1,36 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/helpers.php';
+require_once __DIR__.'/malware-scan.php';
 
-function active_cart(string $userId,bool $forUpdate=false): array {
-    $db=get_db();$sql='SELECT * FROM carts WHERE user_id=:user AND status="active" LIMIT 1'.($forUpdate?' FOR UPDATE':'');$stmt=$db->prepare($sql);$stmt->execute(['user'=>$userId]);$cart=$stmt->fetch();
-    if(!$cart){$id=uuid_string();$db->prepare('INSERT INTO carts (id,user_id,status,currency,created_at,updated_at) VALUES (:id,:user,"active","INR",UTC_TIMESTAMP(),UTC_TIMESTAMP())')->execute(['id'=>$id,'user'=>$userId]);$cart=['id'=>$id,'user_id'=>$userId,'status'=>'active','currency'=>'INR'];}
+function active_cart_for_owner(array $owner,bool $forUpdate=false): array {
+    $db=get_db();$isUser=!empty($owner['user_id']);$column=$isUser?'user_id':'guest_token_hash';$value=$owner[$column]??null;
+    if(!$value)throw new InvalidArgumentException('Cart owner is missing.');
+    $sql='SELECT * FROM carts WHERE '.$column.'=:owner AND status="active" LIMIT 1'.($forUpdate?' FOR UPDATE':'');$stmt=$db->prepare($sql);$stmt->execute(['owner'=>$value]);$cart=$stmt->fetch();
+    if(!$cart){$id=uuid_string();$db->prepare('INSERT INTO carts (id,user_id,guest_token_hash,status,currency,created_at,updated_at) VALUES (:id,:user,:guest,"active","INR",UTC_TIMESTAMP(),UTC_TIMESTAMP())')->execute(['id'=>$id,'user'=>$owner['user_id']??null,'guest'=>$owner['guest_token_hash']??null]);$cart=['id'=>$id,'user_id'=>$owner['user_id']??null,'guest_token_hash'=>$owner['guest_token_hash']??null,'status'=>'active','currency'=>'INR'];}
     return $cart;
 }
-function cart_details(string $userId): array {
-    $cart=active_cart($userId);
-    $stmt=get_db()->prepare('SELECT ci.id,ci.variant_id,ci.quantity,p.id AS product_id,p.vendor_id,p.name,p.slug,p.sku,
+function active_cart(string $userId,bool $forUpdate=false): array { return active_cart_for_owner(['user_id'=>$userId,'guest_token_hash'=>null],$forUpdate); }
+function cart_details_for_owner(array $owner): array {
+    $cart=active_cart_for_owner($owner);
+    $db=get_db();
+    $imageScanStatus=malware_scan_bypass_enabled($db)
+        ? 'f.scan_status IN ("clean","bypassed")'
+        : 'f.scan_status="clean"';
+    $stmt=$db->prepare('SELECT ci.id,ci.variant_id,ci.quantity,p.id AS product_id,p.vendor_id,p.name,p.slug,p.sku,
         p.mrp,p.selling_price,p.gst_percent,COALESCE(NULLIF(pv.weight_grams,0),p.package_weight_grams) AS package_weight_grams,
         p.processing_min_days,p.processing_max_days,p.status,pv.name AS variant_name,pv.sku AS variant_sku,
         pv.price_adjustment,pv.is_active AS variant_active,i.stock_quantity,i.reserved_quantity,
         v.display_name AS vendor_name,v.status AS vendor_status,v.verification_status AS vendor_verification_status,
         (SELECT COALESCE(SUM(r.quantity),0) FROM inventory_reservations r JOIN checkout_quotes q ON q.id=r.quote_id
-         WHERE q.user_id=:reservation_user AND q.status="open" AND r.variant_id=ci.variant_id AND r.status="reserved") AS own_reserved,
+         WHERE q.cart_id=ci.cart_id AND q.status="open" AND r.variant_id=ci.variant_id AND r.status="reserved") AS own_reserved,
         (SELECT CONCAT("../files.php?id=",f.id) FROM product_images pi JOIN file_assets f ON f.id=pi.file_asset_id
-         WHERE pi.product_id=p.id AND f.visibility="public" AND f.scan_status="clean" AND f.deleted_at IS NULL
+         WHERE pi.product_id=p.id AND f.visibility="public" AND '.$imageScanStatus.' AND f.deleted_at IS NULL
          ORDER BY pi.is_primary DESC,pi.sort_order LIMIT 1) AS image_url
         FROM cart_items ci JOIN product_variants pv ON pv.id=ci.variant_id JOIN products p ON p.id=pv.product_id
         JOIN vendors v ON v.id=p.vendor_id JOIN inventory_levels i ON i.variant_id=pv.id
         WHERE ci.cart_id=:cart ORDER BY ci.created_at');
-    $stmt->execute(['cart'=>$cart['id'],'reservation_user'=>$userId]);$items=$stmt->fetchAll();$subtotal=0.0;
+    $stmt->execute(['cart'=>$cart['id']]);$items=$stmt->fetchAll();$subtotal=0.0;
     foreach($items as &$item){
         $item['available_quantity']=max(0,(int)$item['stock_quantity']-(int)$item['reserved_quantity']+(int)$item['own_reserved']);
         $approved=$item['vendor_verification_status']==='approved'||(APP_ENV==='local'&&$item['vendor_verification_status']==='demo_fixture');
@@ -31,7 +39,19 @@ function cart_details(string $userId): array {
         $item['line_subtotal']=round($item['unit_price']*(int)$item['quantity'],2);$subtotal+=$item['line_subtotal'];
     }
     unset($item);
+    unset($cart['guest_token_hash'],$cart['active_guest_token'],$cart['active_user_id']);
     $cart['items']=$items;$cart['subtotal']=round($subtotal,2);$cart['item_count']=array_sum(array_map(fn($i)=>(int)$i['quantity'],$items));return $cart;
+}
+function cart_details(string $userId): array { return cart_details_for_owner(['user_id'=>$userId,'guest_token_hash'=>null]); }
+function expire_cart_quotes(string $cartId): void {
+    $db=get_db();$stmt=$db->prepare('SELECT id FROM checkout_quotes WHERE cart_id=:cart AND status="open" FOR UPDATE');$stmt->execute(['cart'=>$cartId]);foreach($stmt->fetchAll() as $quote)release_quote_reservations((string)$quote['id']);$db->prepare('UPDATE checkout_quotes SET status="expired" WHERE cart_id=:cart AND status="open"')->execute(['cart'=>$cartId]);
+}
+function merge_guest_cart_into_user(string $guestHash,string $userId): void {
+    $db=get_db();$guest=$db->prepare('SELECT * FROM carts WHERE guest_token_hash=:guest AND status="active" FOR UPDATE');$guest->execute(['guest'=>$guestHash]);$guestCart=$guest->fetch();if(!$guestCart)return;
+    $userCart=active_cart($userId,true);expire_cart_quotes((string)$guestCart['id']);
+    $items=$db->prepare('SELECT variant_id,quantity FROM cart_items WHERE cart_id=:cart');$items->execute(['cart'=>$guestCart['id']]);
+    foreach($items->fetchAll() as $item){$existing=$db->prepare('SELECT id,quantity FROM cart_items WHERE cart_id=:cart AND variant_id=:variant FOR UPDATE');$existing->execute(['cart'=>$userCart['id'],'variant'=>$item['variant_id']]);$line=$existing->fetch();if($line)$db->prepare('UPDATE cart_items SET quantity=:qty,updated_at=UTC_TIMESTAMP() WHERE id=:id')->execute(['qty'=>min(20,(int)$line['quantity']+(int)$item['quantity']),'id'=>$line['id']]);else$db->prepare('UPDATE cart_items SET cart_id=:target,updated_at=UTC_TIMESTAMP() WHERE cart_id=:source AND variant_id=:variant')->execute(['target'=>$userCart['id'],'source'=>$guestCart['id'],'variant'=>$item['variant_id']]);}
+    $db->prepare('UPDATE carts SET status="merged",updated_at=UTC_TIMESTAMP() WHERE id=:id')->execute(['id'=>$guestCart['id']]);
 }
 function shipping_for_vendor(string $vendorId,array $address,float $orderValue,int $weightGrams): array {
     $db=get_db();$stmt=$db->prepare('SELECT * FROM vendor_shipping_settings WHERE vendor_id=:vendor');$stmt->execute(['vendor'=>$vendorId]);$settings=$stmt->fetch();if(!$settings)return ['serviceable'=>false,'amount'=>0.0,'reason'=>'Vendor delivery settings are incomplete.','rule'=>null];

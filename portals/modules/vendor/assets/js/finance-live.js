@@ -3,8 +3,9 @@
   const api='/conscious/api/vendor/';
   const el=id=>document.getElementById(id);
   const money=value=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(value)||0);
+  const formatDate=value=>value?new Date(String(value).replace(' ','T')+'Z').toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
   const state={csrf:'',available:0,banks:[]};
-  async function call(path,method='GET',body){const headers={Accept:'application/json'};if(method!=='GET')headers['X-CSRF-Token']=state.csrf;if(body!==undefined)headers['Content-Type']='application/json';const response=await fetch(api+path,{method,credentials:'same-origin',cache:'no-store',headers,body:body===undefined?undefined:JSON.stringify(body)});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.message||'Finance request failed.');return data;}
+  async function call(path,method='GET',body){const headers={Accept:'application/json'};if(method!=='GET'){headers['X-CSRF-Token']=state.csrf;headers['Idempotency-Key']='vendor-payout-'+crypto.randomUUID();}if(body!==undefined)headers['Content-Type']='application/json';const response=await fetch(api+path,{method,credentials:'same-origin',cache:'no-store',headers,body:body===undefined?undefined:JSON.stringify(body)});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.message||'Finance request failed.');return data;}
   function cell(row,value){const td=document.createElement('td');td.textContent=String(value??'—');row.append(td);}
   function empty(body,columns,message){const row=document.createElement('tr');const td=document.createElement('td');td.colSpan=columns;td.textContent=message;row.append(td);body.append(row);}
   function rows(id,items,columns,render,emptyMessage){const body=el(id);body.replaceChildren();if(!items.length)empty(body,columns,emptyMessage);else items.forEach(item=>{const row=document.createElement('tr');render(row,item);body.append(row);});}
@@ -15,12 +16,13 @@
       const balance=payouts.balance||{};
       el('finance-available').textContent=money(state.available);el('finance-pending').textContent=money(balance.pending);
       el('finance-payout-count').textContent=(payouts.payouts||[]).length;el('finance-cod-count').textContent=(cod.collections||[]).length;
-      el('finance-eligible').textContent=money(balance.eligible);el('finance-pending-detail').textContent=money(balance.pending);el('finance-held').textContent=money(balance.held);el('finance-paid').textContent=money(balance.paid);
+      el('finance-eligible').textContent=money(state.available);el('finance-pending-detail').textContent=money(balance.pending);el('finance-held').textContent=money(balance.held);el('finance-paid').textContent=money(balance.paid);
+      const settlement=summary.settlement_plan||{};el('finance-settlement-plan').textContent=(settlement.plan_name||'Plan')+' · '+Number(settlement.days||0)+' days'+(settlement.priority?' · priority':'');
       const select=el('finance-bank');select.replaceChildren();
       state.banks.forEach(bank=>{const option=document.createElement('option');option.value=bank.id;option.textContent=(bank.bank_name||'Bank')+' ···· '+bank.account_last4+' · '+bank.beneficiary_name;select.append(option);});
       const canRequest=state.available>=100&&state.banks.length>0;el('finance-submit').disabled=!canRequest;el('finance-amount').max=String(state.available);
       rows('finance-payout-rows',payouts.payouts||[],5,(row,item)=>{cell(row,item.requested_at);cell(row,money(item.amount));cell(row,(item.bank_name||'Bank')+' ···· '+item.account_last4);cell(row,item.status.replaceAll('_',' '));cell(row,item.payment_reference||'—');},'No payout requests yet.');
-      rows('finance-ledger-rows',summary.ledger||[],6,(row,item)=>{cell(row,item.created_at);cell(row,item.entry_type.replaceAll('_',' '));cell(row,item.description);cell(row,money(item.amount));cell(row,item.balance_bucket);cell(row,item.reference_type+' · '+item.reference_id);},'No ledger entries yet.');
+      rows('finance-ledger-rows',summary.ledger||[],6,(row,item)=>{cell(row,item.created_at);cell(row,item.entry_type.replaceAll('_',' '));cell(row,item.description+(item.available_at?' · matures '+formatDate(item.available_at):''));cell(row,money(item.amount));cell(row,item.balance_bucket);cell(row,item.reference_type+' · '+item.reference_id);},'No ledger entries yet.');
       rows('finance-cod-rows',cod.collections||[],6,(row,item)=>{cell(row,item.group_number);cell(row,money(item.amount));cell(row,item.collection_method||'—');cell(row,item.collection_reference||'—');cell(row,item.status.replaceAll('_',' '));cell(row,item.collected_at||item.created_at);},'No COD collections recorded.');
       el('finance-message').textContent=canRequest?'Your live finance records are ready.':'No payout can be requested yet. You need at least ₹100 available and a verified bank account.';
       el('finance-message').classList.remove('warning');

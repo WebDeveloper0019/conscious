@@ -110,12 +110,14 @@ RewriteRule ^partner/(login|forgot-password|reset-password|status|verify-contact
 RewriteRule ^partner/catalog/new/?$ portals/modules/vendor/product-editor.php?mode=new [L,QSA]
 RewriteRule ^partner/catalog/([0-9a-fA-F-]{36})/edit/?$ portals/modules/vendor/product-editor.php?id=$1 [L,QSA]
 RewriteRule ^partner/([a-z-]+)/?$ portals/modules/vendor/$1.php [L,QSA]
-RewriteRule ^account/?$ portals/modules/customer/index.php [L,QSA]
+RewriteRule ^account/?$ portals/modules/account/index.php [L,QSA]
+RewriteRule ^account/dashboard/?$ portals/modules/customer/index.php [L,QSA]
 RewriteRule ^account/profile/?$ portals/modules/customer/account.php [L,QSA]
 RewriteRule ^account/(login|register|forgot-password|reset-password|verify-email)/?$ portals/modules/customer/auth/$1.php [L,QSA]
 RewriteRule ^account/([a-z-]+)/?$ portals/modules/customer/$1.php [L,QSA]
 RewriteRule ^cart/?$ portals/modules/customer/cart.php [L,QSA]
 RewriteRule ^checkout/?$ portals/modules/customer/checkout.php [L,QSA]
+RewriteRule ^brand/([a-z0-9-]+)/?$ brand.php?slug=$1 [L,QSA]
 RewriteRule ^creator/?$ portals/modules/influencer/index.php [L,QSA]
 RewriteRule ^creator/(login|forgot-password|reset-password|verify)/?$ portals/modules/influencer/auth/$1.php [L,QSA]
 RewriteRule ^admin/?$ portals/modules/admin/index.php [L,QSA]
@@ -127,6 +129,12 @@ RewriteRule ^admin/customers/([^/]+)/?$ portals/modules/admin/customer-review.ph
 RewriteRule ^admin/influencers/([^/]+)/?$ portals/modules/admin/influencer-review.php?id=$1 [L,QSA]
 RewriteRule ^admin/banners/new/?$ portals/modules/admin/banner-editor.php [L,QSA]
 RewriteRule ^admin/banners/([^/]+)/edit/?$ portals/modules/admin/banner-editor.php?id=$1 [L,QSA]
+RewriteRule ^admin/events/new/?$ portals/modules/admin/event-editor.php [L,QSA]
+RewriteRule ^admin/events/([0-9a-fA-F-]{36})/edit/?$ portals/modules/admin/event-editor.php?id=$1 [L,QSA]
+RewriteRule ^admin/events/([0-9a-fA-F-]{36})/?$ portals/modules/admin/event-view.php?id=$1 [L,QSA]
+RewriteRule ^admin/blogs/new/?$ portals/modules/admin/blog-editor.php [L,QSA]
+RewriteRule ^admin/blogs/([0-9a-fA-F-]{36})/edit/?$ portals/modules/admin/blog-editor.php?id=$1 [L,QSA]
+RewriteRule ^admin/blogs/([0-9a-fA-F-]{36})/?$ portals/modules/admin/blog-view.php?id=$1 [L,QSA]
 RewriteRule ^admin/([a-z-]+)/?$ portals/modules/admin/$1.php [L,QSA]
 
 # Retired top-level dashboard paths.
@@ -143,6 +151,8 @@ RewriteRule ^(?:portals|api)(?:/|$) - [L]
 
 # A public events.php page and an events/ detail directory coexist.
 RewriteRule ^events/?$ events.php [L,QSA]
+RewriteRule ^returns/?$ refund-cancellation-policy [R=301,L,NE]
+RewriteRule ^return-request/?$ account/returns [R=302,L,NE]
 
 # Canonical public home URL.
 RewriteCond %{THE_REQUEST} \s/+(.*/)?index\.(?:html|php)[\s?] [NC]

@@ -26,7 +26,7 @@
     if (!form.checkValidity()) { form.reportValidity(); return; }
     var payload;
     if (mode === 'forgot') {
-      payload = { email: form.elements.email.value.trim(), account_type: 'customer' };
+      payload = { email: form.elements.email.value.trim(), account_type: 'auto' };
     } else {
       var token = new URLSearchParams(location.search).get('token') || '';
       var password = form.elements.password.value;
@@ -44,7 +44,11 @@
       var data = await response.json().catch(function () { return {}; });
       if (!response.ok) throw new Error(data.message || 'Please try again.');
       message(data.message || (mode === 'forgot' ? 'If the account exists, a reset link has been sent.' : 'Password changed. You can sign in now.'), false);
-      if (mode === 'reset') { form.reset(); history.replaceState({}, '', location.pathname); }
+      if (mode === 'reset') {
+        form.reset(); history.replaceState({}, '', location.pathname);
+        if (data.csrf_token) sessionStorage.setItem('ci_csrf_token', data.csrf_token);
+        if (data.redirect) { window.setTimeout(function () { location.assign(data.redirect); }, 700); }
+      }
     } catch (error) { message(error.message, true); }
     finally { submit.disabled = false; }
   });

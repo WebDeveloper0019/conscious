@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/rewards.php';
 require_once __DIR__ . '/../lib/invoice.php';
+require_once __DIR__ . '/../lib/vendor-settlements.php';
 
 function vendor_cod_collections_v2(): void
 {
@@ -102,12 +103,7 @@ function vendor_cod_collections_v2(): void
         }
 
         if ($status === 'collected') {
-            $db->prepare(
-                'UPDATE vendor_ledger_entries le
-                 JOIN order_items oi ON le.reference_type="order_item" AND CAST(le.reference_id AS UNSIGNED)=oi.id
-                 SET le.balance_bucket="eligible",le.available_at=UTC_TIMESTAMP()
-                 WHERE oi.vendor_group_id=:eligible_group AND le.balance_bucket="pending"'
-            )->execute(['eligible_group' => $groupId]);
+            vendor_schedule_group_settlement($db,$groupId);
 
             $allStmt = $db->prepare(
                 'SELECT COUNT(*) AS total,SUM(status="collected") AS collected

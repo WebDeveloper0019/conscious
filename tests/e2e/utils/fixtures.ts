@@ -55,7 +55,9 @@ export const test = base.extend<ConscientFixtures>({
       // Dismiss the preloader overlay if present
       const preloader = page.locator('#bc-preloader');
       if (await preloader.isVisible()) {
-        await preloader.waitFor({ state: 'hidden', timeout: 8_000 });
+        // The wildlife story intentionally runs for about ten seconds. Keep
+        // production timing intact and allow the complete animation in E2E.
+        await preloader.waitFor({ state: 'hidden', timeout: 15_000 });
       }
     });
   },

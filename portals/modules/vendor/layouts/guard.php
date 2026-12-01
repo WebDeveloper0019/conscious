@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 require_once __DIR__.'/../../../../api/lib/helpers.php';
 $vendorSession = current_auth_session(false);
-if (!$vendorSession || $vendorSession['principal_type'] !== 'vendor') {
+if (!$vendorSession) {
     header('Location: /conscious/partner/login');
+    exit;
+}
+if ($vendorSession['principal_type'] !== 'vendor') {
+    header('Location: /conscious/account');
     exit;
 }
 

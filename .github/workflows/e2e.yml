@@ -6,38 +6,83 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   e2e:
     name: Playwright E2E
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      APP_ENV: local
+      APP_URL: http://127.0.0.1:8080/conscious
+      APP_KEY: ci-test-only-key-change-before-use-123456789
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: conscious_ci
+      DB_USER: root
+      DB_PASS: root
+      MAIL_TRANSPORT: log
+      PRIVATE_STORAGE_PATH: ${{ runner.temp }}/conscious-private
+      BASE_URL: http://127.0.0.1:8080
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: conscious_ci
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, fileinfo
+          coverage: none
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
 
+      - name: Prepare isolated application
+        shell: bash
+        run: |
+          mkdir -p "$PRIVATE_STORAGE_PATH" "$RUNNER_TEMP/conscious-web"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/conscious-web/conscious"
+          php api/bin/migrate.php
+          php -S 127.0.0.1:8080 -t "$RUNNER_TEMP/conscious-web" "$GITHUB_WORKSPACE/tests/e2e/ci-router.php" > "$RUNNER_TEMP/php-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/php-server.pid"
+          for attempt in {1..30}; do
+            if curl --fail --silent "$BASE_URL/api/public/health.php" > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/php-server.log"
+          exit 1
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci
         working-directory: tests/e2e
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
         working-directory: tests/e2e
 
-      - name: Run smoke tests
-        run: npx playwright test --grep @smoke --project=chromium --reporter=github
-        working-directory: tests/e2e
-        env:
-          BASE_URL: https://conscious.drowdigital.in
-
       - name: Run full suite
         run: npx playwright test --project=chromium --reporter=github
         working-directory: tests/e2e
-        env:
-          BASE_URL: https://conscious.drowdigital.in
 
       - name: Upload test report
         uses: actions/upload-artifact@v4
@@ -45,4 +90,12 @@ jobs:
         with:
           name: playwright-report
           path: tests/e2e/playwright-report/
+          retention-days: 14
+
+      - name: Upload PHP server log
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: php-server-log
+          path: ${{ runner.temp }}/php-server.log
           retention-days: 14

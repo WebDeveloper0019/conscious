@@ -4,6 +4,7 @@ require_once __DIR__.'/../lib/helpers.php';
 require_once __DIR__.'/../lib/admin.php';
 require_once __DIR__.'/../lib/notifications.php';
 require_once __DIR__.'/../lib/malware-scan.php';
+require_once __DIR__.'/../lib/vendor-subscriptions.php';
 send_cors_headers();
 $context = require_admin('products.review');
 $db = get_db();
@@ -12,7 +13,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'GET') {
     $id = trim((string)($_GET['id'] ?? ''));
     if ($id !== '') {
-        $query = $db->prepare('SELECT p.*,v.display_name AS vendor_name FROM products p JOIN vendors v ON v.id=p.vendor_id WHERE p.id=:id');
+        $query = $db->prepare('SELECT p.*,v.display_name AS vendor_name,c.name AS category_name,sc.name AS subcategory_name FROM products p JOIN vendors v ON v.id=p.vendor_id LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN categories sc ON sc.id=p.subcategory_id WHERE p.id=:id');
         $query->execute(['id'=>$id]);
         $product = $query->fetch();
         if (!$product) json_response(404,['success'=>false,'message'=>'Product not found.']);
@@ -22,15 +23,41 @@ if ($method === 'GET') {
         $images->execute(['id'=>$id]);
         $imageRows=$images->fetchAll();
         foreach($imageRows as &$image){$image['scan_reviewable']=malware_scan_status_is_reviewable((string)$image['scan_status'],$db);}unset($image);
-        json_response(200,['success'=>true,'product'=>$product,'versions'=>$versions->fetchAll(),'images'=>$imageRows]);
+        $variants = $db->prepare('SELECT pv.*,il.stock_quantity,il.reserved_quantity,(il.stock_quantity-il.reserved_quantity) AS available_quantity,il.low_stock_threshold FROM product_variants pv LEFT JOIN inventory_levels il ON il.variant_id=pv.id WHERE pv.product_id=:id ORDER BY pv.created_at,pv.name');
+        $variants->execute(['id'=>$id]);
+        $claims = $db->prepare('SELECT id,claim_type,scope,claim_statement,evidence_type,issuer,reference_number,valid_until,limitations,review_status,public_status,created_at FROM sustainability_claims WHERE product_id=:id ORDER BY created_at DESC');
+        $claims->execute(['id'=>$id]);
+        $history = $db->prepare('SELECT from_status,to_status,actor_type,reason,created_at FROM status_history WHERE entity_type="product" AND entity_id=:id ORDER BY created_at DESC');
+        $history->execute(['id'=>$id]);
+        json_response(200,['success'=>true,'product'=>$product,'versions'=>$versions->fetchAll(),'images'=>$imageRows,'variants'=>$variants->fetchAll(),'claims'=>$claims->fetchAll(),'history'=>$history->fetchAll()]);
     }
     $status = trim((string)($_GET['status'] ?? 'pending_review'));
+    $search = trim((string)($_GET['q'] ?? ''));
+    $page = max(1,(int)($_GET['page'] ?? 1));
+    $perPage = (int)($_GET['per_page'] ?? 20);
+    if (!in_array($perPage,[10,20,50],true)) $perPage=20;
     $params = [];
-    $where = '';
-    if ($status !== '') {$where=' WHERE p.status=:status';$params['status']=$status;}
-    $query = $db->prepare('SELECT p.id,p.name,p.sku,p.status,p.review_version,p.updated_at,v.display_name AS vendor_name FROM products p JOIN vendors v ON v.id=p.vendor_id'.$where.' ORDER BY p.updated_at ASC LIMIT 200');
-    $query->execute($params);
-    json_response(200,['success'=>true,'products'=>$query->fetchAll()]);
+    $conditions = [];
+    if ($status !== '') {$conditions[]='p.status=:status';$params['status']=$status;}
+    if ($search !== '') {$conditions[]='(p.name LIKE :search OR p.sku LIKE :search OR v.display_name LIKE :search)';$params['search']='%'.$search.'%';}
+    $where = $conditions ? ' WHERE '.implode(' AND ',$conditions) : '';
+    $count = $db->prepare('SELECT COUNT(*) FROM products p JOIN vendors v ON v.id=p.vendor_id'.$where);
+    $count->execute($params);
+    $total=(int)$count->fetchColumn();
+    $pages=max(1,(int)ceil($total/$perPage));
+    $page=min($page,$pages);
+    $offset=($page-1)*$perPage;
+    $sql='SELECT p.id,p.name,p.sku,p.status,p.review_version,p.updated_at,p.mrp,p.selling_price,p.origin_state,v.display_name AS vendor_name,c.name AS category_name,
+      (SELECT COALESCE(SUM(il.stock_quantity-il.reserved_quantity),0) FROM product_variants pv JOIN inventory_levels il ON il.variant_id=pv.id WHERE pv.product_id=p.id) AS available_stock,
+      (SELECT COUNT(*) FROM product_images pi JOIN file_assets f ON f.id=pi.file_asset_id WHERE pi.product_id=p.id AND f.deleted_at IS NULL) AS image_count,
+      (SELECT f.id FROM product_images pi JOIN file_assets f ON f.id=pi.file_asset_id WHERE pi.product_id=p.id AND f.deleted_at IS NULL ORDER BY pi.is_primary DESC,pi.sort_order LIMIT 1) AS featured_file_id
+      FROM products p JOIN vendors v ON v.id=p.vendor_id LEFT JOIN categories c ON c.id=p.category_id'.$where.' ORDER BY p.updated_at ASC LIMIT :limit OFFSET :offset';
+    $query = $db->prepare($sql);
+    foreach($params as $key=>$value)$query->bindValue(':'.$key,$value,PDO::PARAM_STR);
+    $query->bindValue(':limit',$perPage,PDO::PARAM_INT);
+    $query->bindValue(':offset',$offset,PDO::PARAM_INT);
+    $query->execute();
+    json_response(200,['success'=>true,'products'=>$query->fetchAll(),'pagination'=>['page'=>$page,'per_page'=>$perPage,'total'=>$total,'total_pages'=>$pages,'from'=>$total?($offset+1):0,'to'=>min($offset+$perPage,$total)]]);
 }
 
 if ($method === 'POST') {
@@ -50,6 +77,7 @@ if ($method === 'POST') {
         $map = ['pending_review'=>['under_review'],'under_review'=>['approved','changes_requested','rejected'],'approved'=>['suspended'],'active'=>['suspended'],'paused'=>['suspended'],'out_of_stock'=>['suspended']];
         assert_transition($product['status'],$next,$map);
         if ($decision === 'approve') {
+            vendor_assert_sku_capacity($db,(string)$product['vendor_id'],$id);
             $seller=$db->prepare('SELECT status,verification_status,onboarding_status FROM vendors WHERE id=:id FOR UPDATE');
             $seller->execute(['id'=>$product['vendor_id']]);
             $seller=$seller->fetch();
@@ -74,6 +102,9 @@ if ($method === 'POST') {
         create_notification('vendor',$product['vendor_id'],'product_review','Product review update',"{$product['name']} is now {$next}.",'../products.php',['product_id'=>$id]);
         audit_event('admin.product_'.$decision,'product',$id,['notes'=>$notes]);
         $db->commit();
+    } catch (VendorPlanLimitException $error) {
+        if ($db->inTransaction()) $db->rollBack();
+        json_response(409,['success'=>false,'message'=>$error->getMessage(),'code'=>'VENDOR_PLAN_SKU_LIMIT']);
     } catch (Throwable $error) {
         if ($db->inTransaction()) $db->rollBack();
         throw $error;

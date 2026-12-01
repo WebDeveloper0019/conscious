@@ -10,5 +10,9 @@
     current().then(function(user){render(user);return Promise.allSettled([
         fetch('/conscious/api/user/cart.php',{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'}).then(function(r){if(!r.ok)throw Error('cart');return r.json();}).then(function(data){var count=Number(data.cart&&data.cart.item_count)||0;document.querySelectorAll('.cc-cart b').forEach(function(el){el.textContent=String(count);});}),
         fetch('/conscious/api/user/dashboard.php',{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'}).then(function(r){if(!r.ok)throw Error('account');return r.json();}).then(function(data){var stats=data.stats||{};document.querySelectorAll('[data-customer-order-count]').forEach(function(el){el.textContent=String(Number(stats.orders)||0);});document.querySelectorAll('[data-customer-rewards]').forEach(function(el){el.textContent=String(Number(stats.rewardPoints)||0)+' reward points';});})
-    ]);}).catch(function(){location.replace('/conscious/account/login');});
+    ]);}).catch(function(){
+        if(!document.body.classList.contains('cc-commerce-page')){location.replace('/conscious/account/login?return_to='+encodeURIComponent(location.pathname+location.search));return;}
+        document.querySelectorAll('.cc-site-links').forEach(function(nav){var login=document.createElement('a');login.href='/conscious/account/login?return_to='+encodeURIComponent(location.pathname+location.search);login.textContent='Sign in';nav.append(login);});
+        fetch('/conscious/api/user/cart.php',{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'}).then(function(r){return r.json();}).then(function(data){var count=Number(data.cart&&data.cart.item_count)||0;document.querySelectorAll('.cc-cart b').forEach(function(el){el.textContent=String(count);});}).catch(function(){});
+    });
 })();

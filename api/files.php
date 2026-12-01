@@ -13,7 +13,7 @@ if(!malware_scan_status_is_reviewable((string)$asset['scan_status'],get_db())){
     http_response_code(423);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
-    echo json_encode(['success'=>false,'message'=>'This file is locked until the security scan reports clean or the local testing bypass is enabled.']);
+    echo json_encode(['success'=>false,'message'=>'This file is locked until it passes the configured file-security checks.']);
     exit;
 }
 

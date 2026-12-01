@@ -25,9 +25,9 @@ $activePage = $activePage ?? 'dashboard';
   <?php if (!empty($vendorOnboardingMode)): ?><link rel="stylesheet" href="/conscious/partner/assets/css/onboarding-v2.css"><?php endif; ?>
   <link rel="stylesheet" href="/conscious/shared/assets/css/customer-inspired-workspace.css?v=20261031-1">
   <link rel="stylesheet" href="/conscious/shared/assets/css/brand-typography.css?v=20261026">
-  <link rel="stylesheet" href="/conscious/partner/assets/css/vendor-brand-system.css?v=20261122-3">
+  <link rel="stylesheet" href="/conscious/partner/assets/css/vendor-brand-system.css?v=20261127-1">
   <link rel="stylesheet" href="/conscious/partner/assets/css/vendor-shell-refresh.css?v=20261121-2">
-  <link rel="stylesheet" href="/conscious/partner/assets/css/vendor-tabler-preview.css?v=20261122-3">
+  <link rel="stylesheet" href="/conscious/partner/assets/css/vendor-tabler-preview.css?v=20261127-1">
   <link rel="stylesheet" href="/conscious/shared/assets/css/dialog-system.css?v=20261125-1">
 </head>
 <body class="ci-role-vendor">
@@ -39,6 +39,7 @@ $activePage = $activePage ?? 'dashboard';
     <span class="vc-global-divider" aria-hidden="true"></span><span class="vc-global-workspace">Seller workspace</span>
   </div>
   <nav class="vc-global-links" aria-label="Vendor shortcuts"><a href="/conscious/partner/catalog">Products</a><a href="/conscious/partner/orders">Orders</a><a href="/conscious/partner/support">Help</a></nav>
+  <a class="vc-global-notifications" href="/conscious/partner/communication#notifications" aria-label="Open notifications" title="Notifications"><i class="fa-regular fa-bell" aria-hidden="true"></i></a>
   <a class="vc-global-account" href="/conscious/partner/account" aria-label="Open your account"><span><?= htmlspecialchars($vendorInitials, ENT_QUOTES, 'UTF-8') ?></span><b><?= htmlspecialchars($vendorOwner, ENT_QUOTES, 'UTF-8') ?></b><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
 </header>
 <div class="ci-dash-wrap">
@@ -47,16 +48,13 @@ $activePage = $activePage ?? 'dashboard';
 <div class="ci-dash-main">
   <header class="ci-dash-topbar">
     <div class="vc-topbar-title">
-      <div><span class="vc-topbar-kicker">YOUR WORKSPACE</span><h1 class="ci-dash-page-title"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h1><p class="ci-dash-page-sub"><?= htmlspecialchars($pageSubtitle ?? 'Manage your Conscious India store', ENT_QUOTES, 'UTF-8') ?></p></div>
+      <div><span class="vc-topbar-kicker">YOUR WORKSPACE</span><h1 class="ci-dash-page-title"><?= htmlspecialchars(mb_strtoupper((string)$pageTitle, 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></h1><p class="ci-dash-page-sub"><?= htmlspecialchars($pageSubtitle ?? 'Manage your Conscious India store', ENT_QUOTES, 'UTF-8') ?></p></div>
     </div>
+    <?php if (!empty($catalogStandaloneEditor)): ?>
     <div class="vc-top-actions">
-      <?php if (!empty($catalogStandaloneEditor)): ?>
         <a class="vc-topbar-create" href="/conscious/partner/catalog" aria-label="Back to products" title="Back to products"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Back to products</span></a>
-      <?php else: ?>
-        <a class="vc-topbar-create" href="/conscious/partner/catalog/new" aria-label="Add a product to your store" title="Add a product to your store"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Add product</span></a>
-      <?php endif; ?>
-      <?php if (!empty($vendorSellingReady)): ?><a class="vc-icon-button" href="/conscious/partner/communication#notifications" aria-label="Notifications" title="Notifications"><i class="fa-regular fa-bell"></i></a><?php endif; ?>
     </div>
+    <?php endif; ?>
   </header>
   <main id="main-content" class="vc-main" tabindex="-1">
     <div id="vc-alert-region" class="vc-alert-region" role="status" aria-live="polite"></div>

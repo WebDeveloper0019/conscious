@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/rewards.php';
+require_once __DIR__ . '/vendor-settlements.php';
 
 function sync_group_from_packages_safe(string $groupId): void
 {
@@ -31,18 +32,7 @@ function sync_group_from_packages_safe(string $groupId): void
        ->execute(['status' => $next, 'group_id' => $groupId]);
 
     if ($next === 'delivered') {
-        $db->prepare(
-            'UPDATE vendor_ledger_entries le
-             JOIN order_items oi ON le.reference_type="order_item" AND CAST(le.reference_id AS UNSIGNED)=oi.id
-             SET le.balance_bucket="eligible",le.available_at=UTC_TIMESTAMP()
-             WHERE oi.vendor_group_id=:group_id AND le.balance_bucket="pending"
-               AND EXISTS (
-                   SELECT 1 FROM orders o
-                   JOIN vendor_order_groups g2 ON g2.order_id=o.id
-                   LEFT JOIN cod_collections c ON c.vendor_group_id=g2.id
-                   WHERE g2.id=oi.vendor_group_id AND (o.payment_status="paid" OR c.status="collected")
-               )'
-        )->execute(['group_id' => $groupId]);
+        $paid=$db->prepare('SELECT COUNT(*) FROM vendor_order_groups g JOIN orders o ON o.id=g.order_id LEFT JOIN cod_collections c ON c.vendor_group_id=g.id WHERE g.id=:group AND (o.payment_status="paid" OR c.status="collected")');$paid->execute(['group'=>$groupId]);if((int)$paid->fetchColumn()>0)vendor_schedule_group_settlement($db,$groupId);
     }
 
     $openStmt = $db->prepare(

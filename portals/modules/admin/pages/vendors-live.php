@@ -18,7 +18,7 @@
   <div class="av-result-bar"><p id="av-message" role="status">Loading vendor applications…</p><span id="av-result-count"></span></div>
   <section class="ac-card av-table-card">
     <div class="ac-table-wrap">
-      <table class="ac-table av-table">
+      <table class="ac-table av-table" data-server-pagination="true">
         <thead><tr><th>Vendor</th><th>Application</th><th>Submitted</th><th>Completion</th><th>Status</th><th class="av-actions-heading">Actions</th></tr></thead>
         <tbody id="av-rows"></tbody>
       </table>

@@ -1,0 +1,5 @@
+.ca-verification-destination{display:flex;align-items:center;gap:9px;margin:-8px 0 20px;padding:11px 13px;border:1px solid #d7e9dc;border-radius:11px;background:#eff6f1;color:#52645a;font-size:11px}
+.ca-verification-destination i{color:#3e6d50}
+.ca-verification-destination strong{color:#284333}
+.ca-resend-status{display:inline-block;min-width:42px;color:#68766e;font-size:10px;font-weight:600}
+.ca-resend-status.error{color:#a93620}

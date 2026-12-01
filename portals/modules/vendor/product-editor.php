@@ -8,7 +8,7 @@ $pageTitle = $isNewProduct ? 'Add product' : 'Edit product';
 $pageSubtitle = $isNewProduct ? 'Create a complete product listing step by step' : 'Update the product details, photos and variants';
 $activePage = 'catalog';
 $vendorPageCss = 'assets/css/catalog-live.css?v=20261126-7';
-$vendorPageScript = 'assets/js/catalog-live.js?v=20261126-7';
+$vendorPageScript = 'assets/js/catalog-live.js?v=20261129-1';
 require __DIR__.'/layouts/head.php';
 require __DIR__.'/pages/catalog-live.php';
 require __DIR__.'/layouts/foot.php';

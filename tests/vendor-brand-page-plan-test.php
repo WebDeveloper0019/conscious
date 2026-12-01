@@ -1,0 +1,9 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../api/lib/db.php';
+function brand_check(bool $condition,string $message): void {if(!$condition)throw new RuntimeException($message);echo "PASS {$message}\n";}
+$db=get_db();$plans=$db->query('SELECT code,brand_page_level,brand_gallery_limit,brand_testimonial_limit,brand_video_enabled FROM vendor_subscription_plans WHERE code IN ("aarambh","udaan","vistaar","shikhar")')->fetchAll(PDO::FETCH_UNIQUE|PDO::FETCH_ASSOC);
+brand_check($plans['aarambh']['brand_page_level']==='basic','Aarambh has a basic store profile');brand_check($plans['udaan']['brand_page_level']==='standard','Udaan has a standard store page');brand_check($plans['vistaar']['brand_page_level']==='story'&&(int)$plans['vistaar']['brand_gallery_limit']===8,'Vistaar has story content and gallery');brand_check($plans['shikhar']['brand_page_level']==='enhanced'&&(int)$plans['shikhar']['brand_video_enabled']===1&&(int)$plans['shikhar']['brand_testimonial_limit']===6,'Shikhar has enhanced video and testimonials');
+$vendor=file_get_contents(__DIR__.'/../api/vendor/brand-page.php')?:'';$admin=file_get_contents(__DIR__.'/../api/admin/brand-pages.php')?:'';$public=file_get_contents(__DIR__.'/../api/public/store.php')?:'';
+brand_check(str_contains($vendor,'status="submitted"')&&str_contains($vendor,'brand_store_slug'),'vendor store content uses revision submission and safe slug');brand_check(str_contains($admin,'malware_scan_status_is_reviewable')&&str_contains($admin,'status="superseded"'),'admin approval scans media and preserves revision history');brand_check(str_contains($public,'brand_page_filter_for_level')&&str_contains($public,'published_snapshot_json IS NOT NULL'),'public store rechecks current plan and published products');brand_check(str_contains(file_get_contents(__DIR__.'/../assets/js/brand-store.js')?:'','textContent'),'public store renders vendor text without HTML injection');
+echo "Vendor brand page plan tests passed.\n";

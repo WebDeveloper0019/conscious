@@ -69,17 +69,17 @@
     const list = document.getElementById('dl-order-list');
     list.replaceChildren();
     if (!data.orders.length) {
-      list.append(element('p','vc-help','No real orders yet. When a customer places an order, it will appear here.'));
+      const row=element('tr'),empty=element('td','', 'No real orders yet. When a customer places an order, it will appear here.');empty.colSpan=5;row.append(empty);list.append(row);
       return;
     }
     data.orders.forEach(order => {
-      const row = element('div','dl-row');
-      const text = element('div');
-      text.append(element('strong','',order.group_number),element('small','',normalize(order.status)+' · '+order.item_count+' item(s) · '+rupees.format(Number(order.total_amount))));
-      const button = element('button','vc-btn small','Open');
+      const row = element('tr');const add=value=>{const cell=element('td','',value);row.append(cell);return cell;};
+      add(order.group_number);add(normalize(order.status));add(order.item_count+' item'+(Number(order.item_count)===1?'':'s'));add(rupees.format(Number(order.total_amount)));
+      const action=add('');const button = element('button','vc-table-action','');
       button.type = 'button';
+      button.title='View delivery order';button.setAttribute('aria-label','View delivery order '+order.group_number);button.innerHTML='<i class="fa-solid fa-eye" aria-hidden="true"></i>';
       button.addEventListener('click', () => openOrder(order.id).catch(error => announce(error.message, true)));
-      row.append(text,button);list.append(row);
+      action.append(button);list.append(row);
     });
   }
   async function openOrder(id) {
@@ -173,21 +173,20 @@
       form.elements.base_charge.value='99';form.elements.processing_min_days.value='1';form.elements.processing_max_days.value='3';
     }
     const zones=document.getElementById('dl-zone-list');zones.replaceChildren();
-    if(!data.zones.length)zones.append(element('p','vc-help','No location rules saved. The default delivery charge applies when All India is selected.'));
+    if(!data.zones.length){const row=element('tr'),empty=element('td','','No location rules saved. The default delivery charge applies when All India is selected.');empty.colSpan=6;row.append(empty);zones.append(row);}
     data.zones.forEach(zone=>{
-      const row=element('div','dl-row');
-      const summary=element('div');
+      const row=element('tr');const add=value=>{const cell=element('td','',value);row.append(cell);return cell;};
       let location=zone.rule_type==='all_india'?'All India':zone.rule_type==='pincode'?zone.pincode_from+'–'+zone.pincode_to:zone.rule_type==='city'?zone.city+', '+zone.state:zone.state;
       let rates=[];
       try { const parsed=typeof zone.rates==='string'?JSON.parse(zone.rates||'[]'):zone.rates;rates=Array.isArray(parsed)?parsed:[]; } catch (_) { rates=[]; }
-      summary.append(element('strong','',zone.zone_name),element('small','',(Number(zone.is_exclusion)?'EXCLUDED · ':'')+location+(rates.length?' · '+rupees.format(Number(rates[0].charge)):' · default rate')));
-      const remove=element('button','vc-btn small','Remove');remove.type='button';
+      add(zone.zone_name);add(normalize(zone.rule_type));add(location);add(rates.length?rupees.format(Number(rates[0].charge)):'Default rate');add(Number(zone.is_exclusion)?'Excluded':'Included');
+      const action=add('');const remove=element('button','vc-table-action danger','');remove.type='button';remove.title='Remove delivery rule';remove.setAttribute('aria-label','Remove delivery rule '+zone.zone_name);remove.innerHTML='<i class="fa-solid fa-trash" aria-hidden="true"></i>';
       remove.addEventListener('click',async()=>{
         if(!confirm('Remove this delivery rule? This may change checkout availability or charges.'))return;
         remove.disabled=true;
         try{await request('shipping-settings.php?zone_id='+encodeURIComponent(zone.id),'DELETE');announce('Delivery rule removed.');await loadSettings();}
         catch(error){announce(error.message,true);remove.disabled=false;}
-      });row.append(summary,remove);zones.append(row);
+      });action.append(remove);zones.append(row);
     });
   }
 

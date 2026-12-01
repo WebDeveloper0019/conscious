@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../lib/helpers.php';
 require_once __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/commerce.php';
+require_once __DIR__ . '/../lib/guest-checkout.php';
 send_cors_headers();
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') json_response(405, ['success'=>false,'message'=>'Method not allowed.']);
 
@@ -16,7 +18,8 @@ $digits = preg_replace('/\D+/', '', $identifier);
 $stmt = $db->prepare(str_contains($identifier, '@') ? 'SELECT * FROM users WHERE email=:value LIMIT 1' : 'SELECT * FROM users WHERE mobile=:value LIMIT 1');
 $stmt->execute(['value'=>str_contains($identifier, '@') ? $identifier : $digits]);
 $user = $stmt->fetch();
-if (!$user || !password_verify($password, $user['password_hash'])) {
+$passwordHash = $user ? (string)($user['password_hash'] ?? '') : '';
+if (!$user || $passwordHash === '' || !password_verify($password, $passwordHash)) {
     if (rate_limit('login|' . request_ip() . '|' . $identifier, 10, 900)) json_response(429, ['success'=>false,'message'=>'Too many attempts. Try again in 15 minutes.']);
     json_response(401, ['success'=>false,'message'=>'The sign-in details are incorrect.']);
 }
@@ -32,6 +35,17 @@ if (in_array(($user['account_status'] ?? 'active'), ['deactivated', 'pending_del
     $user['deletion_scheduled_for']=null;
 }
 
+$guestToken=guest_cart_token(false);
+$db->beginTransaction();
+try {
+    if ($guestToken) merge_guest_cart_into_user(guest_cart_hash($guestToken),(string)$user['id']);
+    link_guest_orders_after_login((string)$user['id'],(string)$user['email']);
+    $db->commit();
+    if ($guestToken) clear_guest_cart_cookie();
+} catch (Throwable $error) {
+    if ($db->inTransaction()) $db->rollBack();
+    throw $error;
+}
 $session=create_auth_session('customer',$user['id'],$remember);
 get_db()->prepare('UPDATE users SET last_login_at=UTC_TIMESTAMP() WHERE id=:id')->execute(['id'=>$user['id']]);
 audit_event('customer.login','customer',$user['id']);

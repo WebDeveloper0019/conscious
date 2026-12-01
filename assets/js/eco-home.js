@@ -180,13 +180,13 @@
       if (addBtn) addBtn.setAttribute('data-name', name);
 
       var rating = card.querySelector('.eco-stars');
-      if (stars) stars.innerHTML = rating ? rating.innerHTML : '';
+      if (stars) stars.replaceChildren(...(rating ? Array.from(rating.childNodes, node => node.cloneNode(true)) : []));
 
       var priceRow = card.querySelector('.eco-price');
-      if (price) price.innerHTML = priceRow ? priceRow.innerHTML : '';
+      if (price) price.replaceChildren(...(priceRow ? Array.from(priceRow.childNodes, node => node.cloneNode(true)) : []));
 
       var chips = card.querySelector('.eco-attrs');
-      if (attrs) attrs.innerHTML = chips ? chips.innerHTML : '';
+      if (attrs) attrs.replaceChildren(...(chips ? Array.from(chips.childNodes, node => node.cloneNode(true)) : []));
 
       lastFocus = document.activeElement;
       backdrop.classList.add('is-open');

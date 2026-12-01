@@ -67,7 +67,8 @@
           <ul class="bc-footer-links">
             <li><a href="/conscious/account"><i class="fa-solid fa-chevron-right"></i> My Account</a></li>
             <li><a href="/conscious/account/tracking"><i class="fa-solid fa-chevron-right"></i> Track My Order</a></li>
-            <li><a href="/conscious/account/returns"><i class="fa-solid fa-chevron-right"></i> Returns &amp; Refunds</a></li>
+            <li><a href="/conscious/refund-cancellation-policy"><i class="fa-solid fa-chevron-right"></i> Returns &amp; Refunds</a></li>
+            <li><a href="/conscious/shipping-policy"><i class="fa-solid fa-chevron-right"></i> Shipping &amp; Delivery</a></li>
             <li><a href="/conscious/faq"><i class="fa-solid fa-chevron-right"></i> FAQs</a></li>
             <li><a href="/conscious/contact"><i class="fa-solid fa-chevron-right"></i> Contact Us</a></li>
             <li><a href="/conscious/help"><i class="fa-solid fa-chevron-right"></i> Help Centre</a></li>
@@ -97,7 +98,7 @@
     <div class="container">
       <div class="bc-footer-bottom-inner">
         <div class="bc-footer-copyright">
-          © 2025 Conscious India™. Made with ❤️ in India.
+          © <?= date('Y') ?> Conscious India™. Made with ❤️ in India.
           Empowering <a href="/conscious/stories">artisans &amp; conscious brands</a>, one story at a time.
         </div>
 
@@ -113,7 +114,11 @@
 
         <div class="bc-footer-legal">
           <a href="/conscious/privacy">Privacy Policy</a>
-          <a href="/conscious/terms">Terms of Use</a>
+          <a href="/conscious/terms">Terms &amp; Conditions</a>
+          <a href="/conscious/refund-cancellation-policy">Refund Policy</a>
+          <a href="/conscious/subscription-policy">Subscription Policy</a>
+          <a href="/conscious/cookie-policy">Cookie Policy</a>
+          <a href="/conscious/business-details">Business Details</a>
           <a href="/conscious/sitemap">Sitemap</a>
         </div>
       </div>
@@ -122,3 +127,6 @@
 
 </footer>
 <script src="/conscious/assets/js/site-motion.js?v=20261026-1" defer></script>
+<script src="/conscious/assets/js/gsap.min.js?v=2" defer></script>
+<script src="/conscious/assets/js/three.min.js?v=<?= @filemtime($_SERVER['DOCUMENT_ROOT'] . '/conscious/assets/js/three.min.js') ?: '1' ?>" defer></script>
+<script src="/conscious/assets/js/wildlife-loader.js?v=<?= @filemtime($_SERVER['DOCUMENT_ROOT'] . '/conscious/assets/js/wildlife-loader.js') ?: '1' ?>" defer></script>

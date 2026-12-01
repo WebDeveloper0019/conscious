@@ -28,7 +28,7 @@
   <!-- Conscious India Design System -->
   <link rel="stylesheet" href="assets/css/bharatcraft.css?v=20261114" />
   <link rel="stylesheet" href="assets/css/home-sustainable.css?v=5" />
-  <link rel="stylesheet" href="assets/css/home-hero.css?v=20261025-1" />
+  <link rel="stylesheet" href="assets/css/home-hero.css?v=20261130-1" />
   <link rel="stylesheet" href="assets/css/home-maker.css?v=20261026-1" />
   <link rel="stylesheet" href="assets/css/home-editorial-sections.css?v=20261026-1" />
   <style>
@@ -2120,8 +2120,8 @@
 <script src="assets/js/gsap.min.js?v=2"></script>
 <script src="assets/js/ScrollTrigger.min.js?v=2"></script>
 <script src="assets/js/home-editorial-sections.js?v=20261026-1"></script>
-<script src="assets/js/home-hero.js?v=20261114-timing1"></script>
-<script src="assets/js/home-maker.js?v=20261026-images1"></script>
+<script src="assets/js/home-hero.js?v=20261201-pathfix1"></script>
+<script src="assets/js/home-maker.js?v=20261128-guest-cart1"></script>
 
 </body>
 </html>

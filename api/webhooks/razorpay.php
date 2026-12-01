@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/../lib/helpers.php';
 require_once __DIR__ . '/../lib/payment.php';
 require_once __DIR__ . '/../lib/influencer-service-orders.php';
+require_once __DIR__ . '/../lib/event-payments.php';
+require_once __DIR__ . '/../lib/vendor-subscriptions.php';
 
 send_cors_headers();
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -48,6 +50,7 @@ $rawAmountPaise = $paymentEntity['amount'] ?? $orderEntity['amount_paid'] ?? $or
 $amount = $rawAmountPaise === null ? null : ((float)$rawAmountPaise / 100);
 $currency = strtoupper(trim((string)($paymentEntity['currency'] ?? $orderEntity['currency'] ?? 'INR')));
 $db = get_db();
+$accountResult = null;
 $db->beginTransaction();
 try {
     $recordId = uuid_string();
@@ -76,6 +79,27 @@ try {
     $attemptStmt->execute(['provider_order' => $providerOrderId]);
     $attempt = $attemptStmt->fetch();
     if (!$attempt) {
+        $eventPayment = process_event_payment_webhook($db,$providerOrderId,$providerPaymentId,$eventType,$amount,$currency,$paymentEntity);
+        if ($eventPayment !== null) {
+            $db->prepare('UPDATE payment_webhook_events SET processing_status="processed",processed_at=UTC_TIMESTAMP() WHERE id=:processed_event')->execute(['processed_event'=>$recordId]);
+            audit_event('razorpay.event_webhook_processed','event_booking',(string)$eventPayment['booking_id'],['event_id'=>$eventId,'type'=>$eventType,'provider_order_id'=>$providerOrderId,'result'=>$eventPayment['status']],['type'=>'system','id'=>'00000000-0000-0000-0000-000000000000']);
+            $db->commit();
+            json_response(200,['success'=>true,'message'=>'Razorpay event-payment webhook processed.']);
+        }
+        $vendorPlanPayment = process_vendor_subscription_webhook($db,$providerOrderId,$providerPaymentId,$eventType,$amount,$currency,$paymentEntity);
+        if ($vendorPlanPayment !== null) {
+            $db->prepare('UPDATE payment_webhook_events SET processing_status="processed",processed_at=UTC_TIMESTAMP() WHERE id=:processed_event')->execute(['processed_event'=>$recordId]);
+            audit_event('razorpay.vendor_plan_webhook_processed','vendor_plan_purchase',(string)$vendorPlanPayment['purchase_id'],['event_id'=>$eventId,'type'=>$eventType,'provider_order_id'=>$providerOrderId,'result'=>$vendorPlanPayment['status']],['type'=>'system','id'=>'00000000-0000-0000-0000-000000000000']);
+            $db->commit();
+            json_response(200,['success'=>true,'message'=>'Razorpay vendor-plan webhook processed.']);
+        }
+        $eventApplicationPayment = process_event_application_webhook($db,$providerOrderId,$providerPaymentId,$eventType,$amount,$currency,$paymentEntity);
+        if ($eventApplicationPayment !== null) {
+            $db->prepare('UPDATE payment_webhook_events SET processing_status="processed",processed_at=UTC_TIMESTAMP() WHERE id=:processed_event')->execute(['processed_event'=>$recordId]);
+            audit_event('razorpay.event_application_webhook_processed','event_application',(string)$eventApplicationPayment['application_id'],['event_id'=>$eventId,'type'=>$eventType,'provider_order_id'=>$providerOrderId,'result'=>$eventApplicationPayment['status']],['type'=>'system','id'=>'00000000-0000-0000-0000-000000000000']);
+            $db->commit();
+            json_response(200,['success'=>true,'message'=>'Razorpay event-stall webhook processed.']);
+        }
         $serviceStmt = $db->prepare(
             'SELECT p.*,o.vendor_id,o.influencer_id,o.package_id,o.order_number,
                     o.status AS order_status,o.payment_status AS order_payment_status,o.reservation_expires_at
@@ -122,7 +146,7 @@ try {
         $reason = trim((string)($paymentEntity['error_description'] ?? $paymentEntity['error_reason'] ?? 'Razorpay payment failed.'));
         fail_online_order((int)$attempt['order_id'], mb_substr($reason, 0, 500));
     } else {
-        confirm_online_order((int)$attempt['order_id'], $providerPaymentId);
+        $accountResult = confirm_online_order((int)$attempt['order_id'], $providerPaymentId);
     }
     $db->prepare(
         'UPDATE payment_webhook_events
@@ -133,6 +157,7 @@ try {
         'event_id' => $eventId, 'type' => $eventType, 'provider_order_id' => $providerOrderId,
     ], ['type' => 'system', 'id' => '00000000-0000-0000-0000-000000000000']);
     $db->commit();
+    deliver_guest_order_account_message($accountResult);
     json_response(200, ['success' => true, 'message' => 'Razorpay webhook processed.']);
 } catch (Throwable $e) {
     if ($db->inTransaction()) {

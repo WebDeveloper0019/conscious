@@ -17,14 +17,19 @@ function address_public(array $a): array {
     ];
 }
 function validate_address(array $b): array {
+    $errors=[];
     $required=['label','fullName','phone','pincode','addressLine1','city','state'];
-    foreach($required as $k) if(trim((string)($b[$k]??''))==='') json_response(422,['success'=>false,'message'=>ucwords(preg_replace('/([A-Z])/', ' $1',$k)).' is required.']);
+    foreach($required as $k) if(trim((string)($b[$k]??''))==='') $errors[$k]='This field is required.';
     $phone=preg_replace('/\\D+/', '', (string)($b['phone']??''));
-    if(!is_valid_indian_mobile($phone)) json_response(422,['success'=>false,'message'=>'Enter a valid Indian mobile number.']);
-    if(!preg_match('/^[1-9][0-9]{5}$/',(string)($b['pincode']??''))) json_response(422,['success'=>false,'message'=>'Enter a valid six-digit PIN code.']);
+    if(!is_valid_indian_mobile($phone)) $errors['phone']='Enter a valid 10-digit Indian mobile number.';
+    if(!preg_match('/^[1-9][0-9]{5}$/',(string)($b['pincode']??''))) $errors['pincode']='Enter a valid 6-digit PIN code.';
     $state=canonical_india_state((string)$b['state']);
-    if($state===null) json_response(422,['success'=>false,'message'=>'Choose a valid Indian state or union territory.']);
-    if(mb_strlen(trim((string)$b['city']))<2||mb_strlen((string)$b['city'])>100||mb_strlen((string)$b['fullName'])>120||mb_strlen((string)$b['addressLine1'])>255||mb_strlen((string)$b['label'])>60) json_response(422,['success'=>false,'message'=>'Address name, city or street length is invalid.']);
+    if($state===null) $errors['state']='Choose a valid Indian state or union territory.';
+    if(trim((string)($b['city']??''))!==''&&(mb_strlen(trim((string)$b['city']))<2||mb_strlen((string)$b['city'])>100))$errors['city']='Enter a city between 2 and 100 characters.';
+    if(mb_strlen((string)($b['fullName']??''))>120)$errors['fullName']='Full name must be 120 characters or fewer.';
+    if(mb_strlen((string)($b['addressLine1']??''))>255)$errors['addressLine1']='Street address must be 255 characters or fewer.';
+    if(mb_strlen((string)($b['label']??''))>60)$errors['label']='Address label must be 60 characters or fewer.';
+    if($errors)json_response(422,['success'=>false,'message'=>'Please correct the highlighted address fields.','errors'=>$errors]);
     $b['state']=$state;
     return $b;
 }

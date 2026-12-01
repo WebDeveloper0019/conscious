@@ -3,6 +3,12 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require_once __DIR__.'/../lib/helpers.php';
 require_once __DIR__.'/../lib/object-storage.php';
+require_once __DIR__.'/../lib/malware-scan.php';
+if(MALWARE_SCAN_MODE==='disabled'){
+    $changed=get_db()->exec('UPDATE file_assets SET scan_status="bypassed" WHERE scan_status="pending" AND deleted_at IS NULL');
+    fwrite(STDOUT,"ClamAV scanning is disabled by server configuration; {$changed} pending files moved to validated bypass.\n");
+    exit(0);
+}
 if(CLAMAV_BINARY===''||!is_file(CLAMAV_BINARY)){fwrite(STDERR,"CLAMAV_BINARY is not configured. Files remain pending and cannot be verified.\n");exit(1);}
 
 $stmt=get_db()->query('SELECT id,storage_provider,storage_key FROM file_assets WHERE scan_status="pending" AND deleted_at IS NULL ORDER BY created_at LIMIT 100');

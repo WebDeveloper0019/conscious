@@ -53,7 +53,7 @@ check(puji_intent('How do I track my order?') === 'order', 'order intent');
 check(puji_intent('How do I order a gift?') === 'product', 'shopping question does not reveal order history');
 check(puji_intent('How can I sell as an artisan?') === 'site', 'partner navigation intent');
 check(puji_intent('Tell me your story') === 'general', 'general AI intent');
-check(puji_site('How can I sell as an artisan?')['results'][0]['url'] === '/portals/modules/vendor/auth/register.php', 'site guidance uses the current vendor registration route');
+check(puji_site('How can I sell as an artisan?')['results'][0]['url'] === '/join', 'site guidance uses the current vendor registration route');
 $products = puji_products($db, 'Show available pottery products');
 check(count($products['results']) === 1 && $products['results'][0]['title'] === 'Blue Pottery Mug', 'only approved published products appear');
 check(str_contains($products['results'][0]['meta'], '6 currently available') && str_contains($products['results'][0]['meta'], '₹1,280'), 'published price and live unreserved stock are shown');

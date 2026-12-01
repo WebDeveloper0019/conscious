@@ -120,7 +120,7 @@ if ($method === 'POST') {
             $db->prepare('UPDATE influencers SET status="pending_review",verification_status="submitted",updated_at=UTC_TIMESTAMP() WHERE id=:id')->execute(['id' => $id]);
             record_status_change('influencer', $id, 'active', 'pending_review', 'Creator uploaded a replacement document for re-review.');
         }
-        json_response(201, ['success' => true, 'message' => 'Document uploaded. Security scanning is pending.', 'document_id' => $documentId]);
+        json_response(201, ['success' => true, 'message' => $asset['scan_status'] === 'bypassed' ? malware_scan_bypass_message('Document') : 'Document uploaded. Security scanning is pending.', 'document_id' => $documentId]);
     }
     if ($action === 'payout') {
         $body = get_json_body();

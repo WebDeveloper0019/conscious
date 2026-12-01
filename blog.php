@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/api/lib/helpers.php';
-$stmt=get_db()->query('SELECT slug,title,content_json,published_at FROM cms_entries WHERE entry_type="blog" AND status="published" AND (starts_at IS NULL OR starts_at<=UTC_TIMESTAMP()) AND (ends_at IS NULL OR ends_at>=UTC_TIMESTAMP()) ORDER BY COALESCE(published_at,created_at) DESC,created_at DESC');
+$stmt=get_db()->query('SELECT slug,title,content_json,starts_at,published_at,created_at FROM cms_entries WHERE entry_type="blog" AND status="published" AND (starts_at IS NULL OR starts_at<=UTC_TIMESTAMP()) AND (ends_at IS NULL OR ends_at>=UTC_TIMESTAMP()) ORDER BY CASE WHEN JSON_EXTRACT(content_json,"$.is_featured")=true THEN 1 ELSE 0 END DESC,COALESCE(published_at,starts_at,created_at) DESC,created_at DESC');
 $posts=[];
-foreach($stmt->fetchAll() as $row){$content=json_decode((string)$row['content_json'],true);$posts[]=['slug'=>$row['slug'],'title'=>$row['title'],'published_at'=>$row['published_at'],'content'=>is_array($content)?$content:[]];}
+foreach($stmt->fetchAll() as $row){$content=json_decode((string)$row['content_json'],true);$posts[]=['slug'=>$row['slug'],'title'=>$row['title'],'published_at'=>$row['published_at']?:($row['starts_at']?:$row['created_at']),'content'=>is_array($content)?$content:[]];}
 function blog_e(string $value):string{return htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 ?>
 <!DOCTYPE html>

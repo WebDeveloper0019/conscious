@@ -35,11 +35,13 @@
     data.forEach((banner,i)=>{
       const slide=element('article','ci-hero-slide');
       const image=element('img');image.src=banner.image_url;image.alt=banner.image_alt;image.loading=i===0?'eager':'lazy';image.decoding='async';
+      image.addEventListener('error',()=>{if(image.dataset.fallbackApplied)return;image.dataset.fallbackApplied='true';image.src='assets/images/hero-banners/ci-hero-fallback.jpg';});
       if(i===0)image.fetchPriority='high';
       const shade=element('div','ci-hero-shade');shade.setAttribute('aria-hidden','true');
+      let media=image;if(banner.mobile_image_url){const picture=element('picture'),source=element('source');source.media='(max-width: 700px)';source.srcset=banner.mobile_image_url;picture.append(source,image);media=picture;}
       const content=element('div','ci-hero-content');const copy=element('div','ci-hero-copy');
       copy.append(element('p','ci-overline',banner.eyebrow),element(i===0?'h1':'h2','',banner.title),element('p','ci-hero-lead',banner.description));
-      const action=element('a','ci-btn ci-btn-primary',banner.button_label+'  →');action.href=banner.button_url;copy.append(action);content.append(copy);slide.append(image,shade,content);slides.append(slide);
+      const action=element('a','ci-btn ci-btn-primary',banner.button_label+'  →');action.href=banner.button_url;copy.append(action);content.append(copy);slide.append(media,shade,content);slides.append(slide);
       const dot=element('button');dot.type='button';dot.setAttribute('aria-label','Show banner '+(i+1)+': '+banner.title);dot.addEventListener('click',()=>{show(i);start();});dots.append(dot);
     });
     controls.hidden=data.length<2;show(0);start();

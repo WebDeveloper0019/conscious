@@ -1,1 +1,1 @@
-<?php $pageTitle='Promotions';$pageSubtitle='Create and manage your store coupons';$activePage='promotions';$vendorPageScript='assets/js/promotions-live.js';require __DIR__.'/layouts/head.php';require __DIR__.'/pages/promotions.php';require __DIR__.'/layouts/foot.php';
+<?php $pageTitle='Promotions';$pageSubtitle='Manage coupons and plan-based homepage product banners';$activePage='promotions';$vendorPageScript='assets/js/promotions-live.js?v=20261130-2';require __DIR__.'/layouts/head.php';require __DIR__.'/pages/promotions.php';require __DIR__.'/layouts/foot.php';

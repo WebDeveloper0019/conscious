@@ -25,6 +25,27 @@ foreach($files as $file){
             $knownHashes[] = '1c5262e729dfaf111e498818346afd5644d4b92090b6b5e7d5427849b83611ae';
             $knownHashes[] = '165fca27057563880542a768ee54d6f9a7b0345da493b3665f19a83024860984';
         }
+        // MariaDB also pads CHAR guest-token values in generated columns.
+        // RTRIM keeps the unique active-cart key portable across local and
+        // Hostinger MariaDB while remaining equivalent for 64-char hashes.
+        if ($version === '0041_guest_checkout'
+            && $checksum === '11ae5770e9a44aedffbb5071bcbb77816b77af69200721ffc266a9386c487599') {
+            $knownHashes[] = '2d9b3b69b0728cf758b37c478c0e96cbbb0ad8cdcb514d1d0890a26bb5fa68ae';
+            $knownHashes[] = 'fcba58293a0fe7bb59e57cc53e87f34c58362a66778a15d5fba0cae12dc06818';
+        }
+        // The production release builder removes the local /conscious URL
+        // prefix from seeded banner URLs. Accept the source-install hashes
+        // because the normalized production SQL is otherwise equivalent.
+        if ($version === '0037_home_hero_banners'
+            && $checksum === '7103f9d7576fcba26ad6f70cc66a4deaf3b5dd92d334b7e4eb756c54398c329c') {
+            $knownHashes[] = 'f2eda5ecbfa8c9f0130e83ed38b03b224524c8d7549e5e1e49e49f8ebe0baf5e';
+            $knownHashes[] = '6f6c320b8e32933f1d9ee063dd4b055c7f6df62d6beb5f127d343a7dac21768a';
+        }
+        if ($version === '0038_home_hero_featured_photo'
+            && $checksum === 'cc5440c122b4d5dc4bccb720dcedd619ee2aa164da8739f8770edb4e8e10ca7e') {
+            $knownHashes[] = '22cc59438f1483e3b4f9eb37fbca4bacfbbb56afedb44ee3a0f9c473a2950ae0';
+            $knownHashes[] = '603915097721b78453fc035b1777eb5ef34a1f4820c4a99eb8e956b54ab5680d';
+        }
         if(!in_array((string)$applied[$version],$knownHashes,true)){fwrite(STDERR,"Migration checksum changed: {$version}\n");exit(1);} continue;
     }
     try{

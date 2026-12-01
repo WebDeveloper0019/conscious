@@ -119,8 +119,26 @@
     table.querySelectorAll('tbody tr').forEach(function (row) {
       Array.from(row.children).forEach(function (cell, index) { if (cell.colSpan > 1) cell.dataset.fullRow = 'true'; else if (headings[index]) cell.dataset.label = headings[index]; });
     });
+    prepareActionIcons(table);
+  }
+  var actionIcons = { view: 'fa-eye', open: 'fa-eye', review: 'fa-clipboard-check', inspect: 'fa-magnifying-glass', details: 'fa-circle-info', manage: 'fa-sliders', resolve: 'fa-check-double', edit: 'fa-pen', approve: 'fa-check', accept: 'fa-check', reject: 'fa-ban', correct: 'fa-rotate-left', suspend: 'fa-pause', delete: 'fa-trash', refresh: 'fa-rotate', download: 'fa-download', replace: 'fa-rotate-left' };
+  function prepareActionIcons(root) {
+    root.querySelectorAll('a.ac-btn,button.ac-btn').forEach(function (button) {
+      var original = button.textContent.trim(); var label = original.toLowerCase(); var key = Object.keys(actionIcons).find(function (item) { return label.includes(item); });
+      if (!key) return;
+      var icon = document.createElement('i'); icon.className = 'fa-solid ' + actionIcons[key]; icon.setAttribute('aria-hidden', 'true'); button.replaceChildren(icon); button.classList.add('ac-table-icon'); button.title = original; button.setAttribute('aria-label', original);
+    });
+  }
+  function addClientPagination(table) {
+    var card = table.closest('.ac-card'); var tableWrap = table.closest('.ac-table-wrap');
+    if (!tableWrap || table.dataset.serverPagination === 'true' || table.dataset.clientPagination === 'false' || (card && card.querySelector('.ac-table-footer'))) return;
+    var body = table.tBodies[0]; if (!body) return;
+    var pageSize = 10; var page = 1; var footer = document.createElement('footer'); footer.className = 'ac-table-footer ac-auto-pagination'; var summary = document.createElement('p'); var nav = document.createElement('nav'); nav.className = 'ac-pagination'; nav.setAttribute('aria-label', 'Table pages'); footer.append(summary, nav); tableWrap.insertAdjacentElement('afterend', footer);
+    function render() { var rows = Array.from(body.rows); var total = rows.length; var pages = Math.max(1, Math.ceil(total / pageSize)); page = Math.min(page, pages); rows.forEach(function (row, index) { row.hidden = index < (page - 1) * pageSize || index >= page * pageSize; }); summary.textContent = total ? 'Showing ' + ((page - 1) * pageSize + 1) + '–' + Math.min(page * pageSize, total) + ' of ' + total + ' records' : 'No records'; nav.replaceChildren(); function add(label, target, icon, disabled, active) { var button = document.createElement('button'); button.type = 'button'; button.className = 'ac-page-button' + (active ? ' active' : ''); button.disabled = disabled; button.setAttribute('aria-label', label); if (active) button.setAttribute('aria-current', 'page'); if (icon) { var glyph = document.createElement('i'); glyph.className = 'fa-solid ' + icon; glyph.setAttribute('aria-hidden', 'true'); button.append(glyph); } else button.textContent = String(target); button.addEventListener('click', function () { page = target; render(); }); nav.append(button); } add('Previous page', Math.max(1, page - 1), 'fa-chevron-left', page === 1, false); for (var number = 1; number <= pages && number <= 5; number += 1) add('Page ' + number, number, '', false, number === page); add('Next page', Math.min(pages, page + 1), 'fa-chevron-right', page === pages, false); footer.hidden = total <= pageSize; }
+    new MutationObserver(function () { page = 1; render(); prepareTable(table); }).observe(body, { childList: true }); render();
   }
   document.querySelectorAll('table.ac-table').forEach(prepareTable);
+  document.querySelectorAll('table.ac-table').forEach(addClientPagination);
   var observer = new MutationObserver(function (records) { records.forEach(function (record) { var table = record.target.closest && record.target.closest('table.ac-table'); if (table) prepareTable(table); }); });
   document.querySelectorAll('table.ac-table tbody').forEach(function (body) { observer.observe(body, { childList: true, subtree: true }); });
 })();

@@ -165,7 +165,7 @@ $expectedTables = [
     'inventory_levels','inventory_movements','inventory_reservations',
     'vendor_ledger_entries','payment_attempts','cod_collections',
     'customer_reward_ledger','customer_rewards','customer_reward_rules',
-    'coupons','coupon_redemptions','checkout_quotes',
+    'coupons','coupon_redemptions','checkout_quotes','account_tokens',
     'notifications','audit_logs','status_history','idempotency_keys',
     'refunds','invoices','invoice_sequences','credit_notes','credit_note_sequences',
     'reason_master','return_requests','return_evidence',
@@ -173,6 +173,8 @@ $expectedTables = [
     'refund_jobs','inventory_anomaly_log','reward_expiry_notifications',
     'influencer_service_orders','influencer_service_order_snapshots','influencer_service_payments',
     'influencer_service_order_history','influencer_service_refunds','influencer_service_disputes','influencer_service_earnings',
+    'event_booking_refunds','event_refund_jobs','vendor_subscription_plans','vendor_subscriptions',
+    'vendor_plan_features','vendor_plan_feature_values','vendor_featured_placements','vendor_brand_page_revisions','vendor_brand_page_assets',
 ];
 
 $allTables = [];
@@ -197,6 +199,10 @@ $expectedColumns = [
     ['users', 'deletion_scheduled_for'],
     ['orders', 'cancelled_reason'],
     ['orders', 'payment_method'],
+    ['orders', 'guest_token_hash'],
+    ['orders', 'account_resolution'],
+    ['checkout_quotes', 'guest_token_hash'],
+    ['checkout_quotes', 'guest_address_json'],
     ['order_items', 'cancelled_quantity'],
     ['order_items', 'cancelled_amount'],
     ['refunds', 'source'],
@@ -206,6 +212,23 @@ $expectedColumns = [
     ['coupon_redemptions', 'status'],
     ['notifications', 'deleted_at'],
     ['notifications', 'read_at'],
+    ['events', 'cancelled_at'],
+    ['events', 'cancelled_by'],
+    ['events', 'cancellation_reason'],
+    ['event_booking_refunds', 'approved_by'],
+    ['event_booking_refunds', 'provider_refund_id'],
+    ['vendor_subscription_plans', 'sku_limit'],
+    ['vendor_subscription_plans', 'commission_percent'],
+    ['vendor_subscription_plans', 'analytics_level'],
+    ['vendor_subscription_plans', 'analytics_history_months'],
+    ['vendor_subscription_plans', 'analytics_custom_reports'],
+    ['vendor_subscription_plans', 'featured_placement_mode'],
+    ['vendor_subscription_plans', 'featured_days_per_month'],
+    ['vendor_subscription_plans', 'featured_banner_limit'],
+    ['vendor_subscription_plans', 'brand_page_level'],
+    ['vendor_subscription_plans', 'brand_gallery_limit'],
+    ['vendor_subscription_plans', 'brand_testimonial_limit'],
+    ['vendor_subscription_plans', 'brand_video_enabled'],
 ];
 
 foreach ($expectedColumns as [$table, $col]) {
@@ -231,6 +254,8 @@ $expectedIndexes = [
     ['credit_notes', 'uniq_credit_note_number'],
     ['credit_notes', 'uniq_refund_credit_note'],
     ['refund_jobs', 'uniq_refund_job'],
+    ['event_booking_refunds', 'uniq_event_booking_refund'],
+    ['event_refund_jobs', 'uniq_event_refund_job'],
     ['reason_master', 'uniq_scope_code'],
     ['return_evidence', 'uniq_return_file'],
     ['influencer_service_orders', 'uniq_influencer_service_order_number'],
@@ -311,7 +336,7 @@ try {
         }
         $s->closeCursor();
 
-        foreach (['users','orders','refunds','invoices','credit_notes','reason_master','influencer_service_orders','influencer_service_refunds'] as $t) {
+        foreach (['users','orders','refunds','invoices','credit_notes','reason_master','influencer_service_orders','influencer_service_refunds','vendor_subscription_plans','vendor_plan_features','vendor_plan_feature_values'] as $t) {
             MT::assert(isset($freshTables[$t]), "Fresh DB has: {$t}");
         }
     }

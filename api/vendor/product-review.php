@@ -5,6 +5,7 @@ require_once __DIR__.'/../lib/helpers.php';
 require_once __DIR__.'/../lib/catalog.php';
 require_once __DIR__.'/../lib/notifications.php';
 require_once __DIR__.'/../lib/malware-scan.php';
+require_once __DIR__.'/../lib/vendor-subscriptions.php';
 
 send_cors_headers();
 $context=require_vendor(true);
@@ -20,6 +21,7 @@ try{
         'changes_requested'=>['pending_review'],
         'rejected'=>['pending_review'],
     ]);
+    vendor_assert_sku_capacity($db,(string)$context['vendor']['id'],$id);
     $images=$db->prepare('SELECT f.scan_status FROM product_images pi JOIN file_assets f ON f.id=pi.file_asset_id WHERE pi.product_id=:id AND f.deleted_at IS NULL');
     $images->execute(['id'=>$id]);
     $hasReviewableImage=false;
@@ -37,6 +39,9 @@ try{
     audit_event('vendor.product_submitted','product',$id,['version'=>$product['review_version']]);
     $db->commit();
     json_response(200,['success'=>true,'message'=>'Product submitted for admin review.']);
+}catch(VendorPlanLimitException $e){
+    if($db->inTransaction())$db->rollBack();
+    json_response(409,['success'=>false,'message'=>$e->getMessage(),'code'=>'VENDOR_PLAN_SKU_LIMIT']);
 }catch(Throwable $e){
     if($db->inTransaction())$db->rollBack();
     throw $e;

@@ -56,6 +56,11 @@
       }
       byId('vd-message').textContent = 'Your store overview is up to date. Complete any setup items shown above to start selling.';
     } catch (error) {
+      byId('vd-store-status').textContent = 'Store data unavailable';
+      byId('vd-store-status').className = 'vc-status warning';
+      byId('vd-verification-status').textContent = '';
+      const tasks = byId('vd-tasks'); tasks.replaceChildren();
+      const empty = document.createElement('div'); empty.className = 'vc-empty'; empty.textContent = 'Tasks could not be loaded. Refresh the page to try again.'; tasks.append(empty);
       byId('vd-message').textContent = error.message;
       byId('vd-message').classList.add('warning');
     }

@@ -149,12 +149,13 @@ function invoice_generate_for_order(int $orderId): array
 
     // Buyer details
     $addressSnapshot = json_decode((string)($order['address_snapshot_json'] ?? '{}'), true) ?: [];
-    $buyerState      = (string)($addressSnapshot['state'] ?? '');
+    $billingSnapshot = isset($addressSnapshot['billing']) && is_array($addressSnapshot['billing']) ? $addressSnapshot['billing'] : $addressSnapshot;
+    $buyerState      = (string)($billingSnapshot['state'] ?? '');
     $buyer = [
         'name'    => trim(($order['first_name'] ?? '') . ' ' . ($order['last_name'] ?? '')),
         'email'   => (string)$order['email'],
         'phone'   => (string)$order['mobile'],
-        'billing' => $addressSnapshot,
+        'billing' => $billingSnapshot,
         'state'   => $buyerState,
     ];
 

@@ -46,7 +46,7 @@
     box.innerHTML = list.map(f => {
       const m = iconByStatus[f.status] || iconByStatus.pending;
       const rewardTxt = f.status === 'completed'
-        ? m.text + money(f.reward).replace('₹','₹')
+        ? m.text + money(f.reward)
         : m.text;
 
       return '<div class="ci-activity-item">'

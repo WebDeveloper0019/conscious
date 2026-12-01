@@ -6,6 +6,8 @@
   var endpoint = '/conscious/api/user/cart.php';
   var note = root.querySelector('.cp-delivery-note');
   var checkout = document.querySelector('[data-cart-checkout]');
+  var updateButton = document.querySelector('[data-cart-update]');
+  var updateStatus = document.querySelector('[data-cart-update-status]');
   var formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
   function node(tag, className, value) {
     var element = document.createElement(tag);
@@ -17,6 +19,14 @@
   function message(value) {
     var alert = document.getElementById('cc-alert');
     if (alert) alert.textContent = value;
+  }
+  function refreshUpdateState() {
+    if (!updateButton) return;
+    var inputs = Array.prototype.slice.call(root.querySelectorAll('.cp-cart-quantity'));
+    var invalid = inputs.some(function (input) { return !input.checkValidity(); });
+    var changed = inputs.some(function (input) { return Number(input.value) !== Number(input.dataset.original); });
+    updateButton.disabled = invalid || !changed;
+    if (updateStatus) updateStatus.textContent = invalid ? 'Enter a valid quantity within the available stock.' : (changed ? 'Quantity changed. Select Update cart to recalculate totals.' : 'Your cart quantities are up to date.');
   }
   async function request(method, url, body) {
     var headers = { Accept: 'application/json' };
@@ -34,7 +44,14 @@
     var items = Array.isArray(cart.items) ? cart.items : [];
     var count = Number(cart.item_count) || 0;
     document.querySelector('[data-cart-count]').textContent = count + (count === 1 ? ' item' : ' items');
-    document.querySelector('.cc-cart b').textContent = String(count);
+    var summaryCount = document.querySelector('[data-summary-count]');
+    if (summaryCount) summaryCount.textContent = count + (count === 1 ? ' item' : ' items');
+    document.querySelectorAll('.cc-cart b,.bc-action-badge').forEach(function (badge) {
+      badge.textContent = String(count);
+      badge.setAttribute('aria-label', count + (count === 1 ? ' item in cart' : ' items in cart'));
+      var cartLink = badge.closest('a[href*="/cart"]');
+      if (cartLink) cartLink.setAttribute('aria-label', 'Cart (' + count + (count === 1 ? ' item)' : ' items)'));
+    });
     document.querySelector('[data-cart-subtotal]').textContent = money(cart.subtotal);
     document.querySelector('[data-cart-reward]').textContent = 'Calculated at checkout';
     document.querySelector('[data-cart-total]').textContent = money(cart.subtotal);
@@ -47,42 +64,59 @@
     }
     items.forEach(function (item) {
       var article = node('article', 'cp-cart-item');
-      var link = node('a'); link.href = '/conscious/product-detail?id=' + encodeURIComponent(item.product_id || '');
+      var product = node('div', 'cp-cart-product');
+      var link = node('a', 'cp-cart-image'); link.href = '/conscious/product-detail?id=' + encodeURIComponent(item.product_id || '');
       if (item.image_url) {
         var image = node('img'); image.src = new URL(item.image_url, new URL(endpoint, location.href)).href;
         image.alt = item.name || 'Product'; link.append(image);
       }
-      var copy = node('div', 'cp-cart-copy'); var description = node('div');
-      description.append(node('p', '', item.vendor_name || ''), node('h3', '', item.name || 'Product'));
-      description.append(node('small', '', item.variant_name || 'Standard')); copy.append(description);
-      var controls = node('div', 'cp-cart-controls'); var label = node('label', '', 'Qty ');
-      var select = node('select', 'cc-select'); select.setAttribute('aria-label', 'Quantity for ' + (item.name || 'product'));
-      for (var quantity = 1; quantity <= Math.min(20, Math.max(1, Number(item.available_quantity) || 1)); quantity++) {
-        var option = node('option', '', String(quantity)); option.value = String(quantity);
-        if (quantity === Number(item.quantity)) option.selected = true;
-        select.append(option);
-      }
-      select.addEventListener('change', async function () {
-        select.disabled = true;
-        try { render((await request('PATCH', endpoint, { item_id: item.id, variant_id: item.variant_id, quantity: Number(select.value) })).cart); }
-        catch (error) { message(error.message); select.value = String(item.quantity); }
-        finally { select.disabled = false; }
-      });
-      label.append(select); controls.append(label);
-      var remove = node('button', '', 'Remove'); remove.type = 'button';
+      var copy = node('div', 'cp-cart-copy');
+      copy.append(node('p', 'cp-cart-vendor', item.vendor_name || 'Conscious India seller'));
+      var title = node('a', 'cp-cart-title', item.name || 'Product'); title.href = link.href; copy.append(title);
+      copy.append(node('small', 'cp-cart-variant', item.variant_name || 'Standard'));
+      if (Number(item.available_quantity) > 0) copy.append(node('span', 'cp-stock-state', 'In stock'));
+      else copy.append(node('span', 'cp-stock-state unavailable', 'Out of stock'));
+      product.append(link, copy);
+      var unitPrice = node('div', 'cp-cart-unit'); unitPrice.setAttribute('data-label', 'Unit price');
+      unitPrice.append(node('strong', '', money(item.unit_price)));
+      if (Number(item.mrp) > Number(item.unit_price)) unitPrice.append(node('del', '', money(item.mrp)));
+      var controls = node('div', 'cp-cart-controls'); controls.setAttribute('data-label', 'Quantity');
+      var quantityInput = node('input', 'cc-input cp-cart-quantity'); quantityInput.type = 'number'; quantityInput.inputMode = 'numeric';
+      quantityInput.min = '1'; quantityInput.max = String(Math.min(20, Math.max(1, Number(item.available_quantity) || 1))); quantityInput.step = '1';
+      quantityInput.value = String(item.quantity); quantityInput.dataset.original = String(item.quantity); quantityInput.dataset.itemId = item.id; quantityInput.dataset.variantId = item.variant_id;
+      quantityInput.setAttribute('aria-label', 'Quantity for ' + (item.name || 'product'));
+      quantityInput.addEventListener('input', refreshUpdateState); controls.append(quantityInput);
+      var remove = node('button', 'cp-cart-remove'); remove.type = 'button';
       remove.setAttribute('aria-label', 'Remove ' + (item.name || 'product'));
+      remove.title = 'Remove item';
+      var removeIcon = node('i', 'fa-regular fa-trash-can'); remove.append(removeIcon);
       remove.addEventListener('click', async function () {
         remove.disabled = true;
         try { render((await request('DELETE', endpoint + '?item_id=' + encodeURIComponent(item.id))).cart); message('Item removed from your bag.'); }
         catch (error) { message(error.message); remove.disabled = false; }
       });
-      controls.append(remove); copy.append(controls);
-      var price = node('div', 'cp-cart-price');
-      price.append(node('strong', '', money(item.line_subtotal)), node('span', '', Number(item.available_quantity) > 0 ? 'In stock' : 'Out of stock'));
-      article.append(link, copy, price); root.append(article);
+      var price = node('div', 'cp-cart-price'); price.setAttribute('data-label', 'Total');
+      price.append(node('strong', '', money(item.line_subtotal)));
+      var action = node('div', 'cp-cart-action'); action.setAttribute('data-label', 'Action'); action.append(remove);
+      article.append(product, unitPrice, controls, price, action); root.append(article);
     });
-    if (note) root.append(note);
+    refreshUpdateState();
   }
+  if (updateButton) updateButton.addEventListener('click', async function () {
+    var changed = Array.prototype.slice.call(root.querySelectorAll('.cp-cart-quantity')).filter(function (input) { return Number(input.value) !== Number(input.dataset.original); });
+    if (!changed.length) return;
+    updateButton.disabled = true;
+    if (updateStatus) updateStatus.textContent = 'Updating cart totals…';
+    try {
+      var latestCart = null;
+      for (var index = 0; index < changed.length; index += 1) {
+        var input = changed[index];
+        var result = await request('PATCH', endpoint, { item_id: input.dataset.itemId, variant_id: input.dataset.variantId, quantity: Number(input.value) });
+        latestCart = result.cart;
+      }
+      render(latestCart || {}); message('Your cart has been updated.');
+    } catch (error) { message(error.message); if (updateStatus) updateStatus.textContent = error.message; refreshUpdateState(); }
+  });
   checkout.addEventListener('click', function (event) {
     if (checkout.getAttribute('aria-disabled') === 'true') { event.preventDefault(); message('Add a product before checkout.'); }
   });

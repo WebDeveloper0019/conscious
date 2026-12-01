@@ -524,3 +524,23 @@
 @media(max-width:900px){.vv-auth-body .vv-auth-shell{grid-template-columns:1fr}.vv-auth-body .vv-auth-story{min-height:auto;padding:18px 24px}.vv-auth-body .vv-story-glow,.vv-auth-body .vv-story-angle,.vv-auth-body .vv-story-leaves{display:none}.vv-auth-body .vv-auth-panel{min-height:calc(100vh - 80px)}}
 @media(max-width:600px){.vv-auth-body .vv-register-fields{grid-template-columns:1fr}.vv-auth-body .vv-register-fields>.full{grid-column:auto}.vv-auth-body .vv-auth-panel-inner{border-radius:18px}}
 .ci-role-vendor .vo-form .vc-field-error { display: block; margin: 1px 0 0; color: #a63d24; font-size: 12px; font-weight: 600; line-height: 1.45; }
+
+/* Shared vendor data-table standard: compact rows, icon actions and paging. */
+.ci-role-vendor .vc-table-wrap{border:1px solid #e7ded0;border-radius:14px;overflow:auto;background:#fff}
+.ci-role-vendor .vc-table{width:100%;min-width:820px;border-collapse:collapse;font-size:13px}
+.ci-role-vendor .vc-table th{padding:12px 14px;border-bottom:1px solid #e7ded0;background:#f8f5ef;color:#675d51;font-size:10px;font-weight:700;letter-spacing:.06em;text-align:left;text-transform:uppercase;white-space:nowrap}
+.ci-role-vendor .vc-table td{padding:13px 14px;border-bottom:1px solid #eee7dc;color:#2c4234;vertical-align:middle}
+.ci-role-vendor .vc-table tbody tr:last-child td{border-bottom:0}
+.ci-role-vendor .vc-table tbody tr:hover{background:#fbfcfa}
+.ci-role-vendor .vc-table td>strong{font-weight:650}
+.ci-role-vendor .vc-table-action{display:inline-grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border:1px solid #d8e1da;border-radius:9px;color:#294c37;background:#f5faf6;cursor:pointer;text-decoration:none}
+.ci-role-vendor .vc-table-action:hover{border-color:#9fbdab;color:#173d28;background:#ebf4ed;transform:translateY(-1px)}
+.ci-role-vendor .vc-table-action.danger{border-color:#ecc5bb;color:#a33d25;background:#fff5f2}
+.ci-role-vendor .vc-table-action.danger:hover{border-color:#d89381;color:#842f1c;background:#ffebe5}
+.ci-role-vendor .vc-table-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:12px 14px;border:1px solid #e7ded0;border-top:0;border-radius:0 0 14px 14px;background:#fbfaf7}
+.ci-role-vendor .vc-table-footer p{margin:0;color:#736b61;font-size:12px}
+.ci-role-vendor .vc-pagination{display:flex;gap:5px;align-items:center}
+.ci-role-vendor .vc-page-button{display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border:1px solid #d8dfd9;border-radius:9px;color:#294c37;background:#fff;font:600 11px Poppins,sans-serif;cursor:pointer}
+.ci-role-vendor .vc-page-button:hover:not(:disabled),.ci-role-vendor .vc-page-button.active{border-color:#294c37;color:#fff;background:#294c37}
+.ci-role-vendor .vc-page-button:disabled{cursor:not-allowed;opacity:.42}
+@media(max-width:640px){.ci-role-vendor .vc-table-footer{align-items:flex-start;flex-direction:column}.ci-role-vendor .vc-table-wrap{border-radius:11px}.ci-role-vendor .vc-table.vc-table-responsive{min-width:0}}

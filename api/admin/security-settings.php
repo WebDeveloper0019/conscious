@@ -29,6 +29,7 @@ if ($method === 'GET') {
     json_response(200, [
         'success' => true,
         'environment' => APP_ENV,
+        'scan_mode' => MALWARE_SCAN_MODE,
         'bypass_available' => malware_scan_bypass_available(),
         'bypass_enabled' => malware_scan_bypass_enabled($db),
         'counts' => security_setting_counts($db),
@@ -42,6 +43,12 @@ if ($method !== 'POST') {
 require_csrf();
 $body = get_json_body();
 $enabled = filter_var($body['malware_scan_bypass'] ?? false, FILTER_VALIDATE_BOOL);
+if (APP_ENV === 'production' && MALWARE_SCAN_MODE === 'disabled') {
+    json_response(409, [
+        'success' => false,
+        'message' => 'Production scan mode is controlled by the private server environment.',
+    ]);
+}
 if ($enabled && !malware_scan_bypass_available()) {
     json_response(403, [
         'success' => false,
@@ -94,6 +101,7 @@ json_response(200, [
         ? 'Local scan bypass enabled. All uploaded files are explicitly marked unscanned.'
         : 'Local scan bypass disabled. Unscanned files are queued for ClamAV again.',
     'environment' => APP_ENV,
+    'scan_mode' => MALWARE_SCAN_MODE,
     'bypass_available' => malware_scan_bypass_available(),
     'bypass_enabled' => malware_scan_bypass_enabled($db),
     'counts' => security_setting_counts($db),

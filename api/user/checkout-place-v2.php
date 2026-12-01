@@ -1,31 +1,38 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/../lib/vendor-settlements.php';
 require_once __DIR__ . '/../lib/rewards.php';
 require_once __DIR__ . '/../lib/invoice.php';
 
 require_once __DIR__ . '/../lib/coupon.php';
 require_once __DIR__ . '/../lib/razorpay.php';
+require_once __DIR__ . '/../lib/guest-checkout.php';
+require_once __DIR__ . '/../lib/vendor-subscriptions.php';
 
 function checkout_place_v2(): void
 {
     send_cors_headers();
-    $auth = require_auth();
+    $identity = checkout_request_identity(true);
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         json_response(405, ['success' => false, 'message' => 'Method not allowed.']);
     }
+    require_checkout_write_access($identity);
 
     $body = get_json_body();
     $quoteId = trim((string)($body['quote_id'] ?? ''));
     $paymentMethod = trim((string)($body['payment_method'] ?? ''));
-    if ($quoteId === '' || $paymentMethod !== 'online') {
-        json_response(422, ['success' => false, 'message' => 'Choose online payment and calculate a valid checkout quote. Cash on delivery is currently unavailable.']);
+    if ($quoteId === '' || !in_array($paymentMethod,['online','cod'],true)) {
+        json_response(422, ['success' => false, 'message' => 'Choose an available payment method and calculate a valid checkout quote.']);
     }
     if ($paymentMethod === 'online' && APP_ENV !== 'local' && !razorpay_is_configured()) {
         json_response(503, ['success' => false, 'message' => 'Online payment is temporarily unavailable.']);
     }
 
-    $userId = auth_user_id($auth);
-    $principal = ['type' => 'customer', 'id' => $userId];
+    $userId = $identity['user_id'];
+    $guest = $userId === null;
+    $owner = current_cart_owner(true);
+    $cartIdentity = active_cart_for_owner($owner, true);
+    $principal = ['type' => $guest ? 'guest' : 'customer', 'id' => $guest ? (string)$cartIdentity['id'] : (string)$userId];
     $db = get_db();
     $db->beginTransaction();
 
@@ -33,13 +40,18 @@ function checkout_place_v2(): void
         // Keep the retry key in the same transaction as the order. A failed
         // checkout must not leave behind a permanently "processing" key.
         $idempotency = begin_idempotent_request('checkout.place', $principal, $body);
-        $owner=$db->prepare('SELECT id FROM users WHERE id=:id FOR UPDATE');$owner->execute(['id'=>$userId]);$owner->fetch();
+        if (!$guest) {
+            $userLock=$db->prepare('SELECT id FROM users WHERE id=:id FOR UPDATE');
+            $userLock->execute(['id'=>$userId]);
+            if (!$userLock->fetch()) json_response(401,['success'=>false,'message'=>'Sign in again to continue.']);
+        }
         $quoteStmt = $db->prepare(
-            'SELECT q.*,a.full_name,a.phone,a.pincode,a.address_line1,a.address_line2,a.city,a.state,a.landmark
-             FROM checkout_quotes q JOIN user_addresses a ON a.id=q.address_id
-             WHERE q.id=:quote_id AND q.user_id=:quote_user FOR UPDATE'
+            'SELECT q.*,a.full_name,a.phone,a.pincode,a.address_line1,a.address_line2,a.city,a.state,a.landmark '
+            .'FROM checkout_quotes q LEFT JOIN user_addresses a ON a.id=q.address_id '
+            .'WHERE q.id=:quote_id AND ((q.user_id IS NOT NULL AND q.user_id=:quote_user) OR '
+            .'(q.user_id IS NULL AND q.guest_token_hash=:quote_guest)) FOR UPDATE'
         );
-        $quoteStmt->execute(['quote_id' => $quoteId, 'quote_user' => $userId]);
+        $quoteStmt->execute(['quote_id'=>$quoteId,'quote_user'=>$userId ?? '','quote_guest'=>$identity['guest_token_hash'] ?? '']);
         $quote = $quoteStmt->fetch();
         if (!$quote || $quote['status'] !== 'open' || strtotime((string)$quote['expires_at']) <= time()) {
             json_response(409, ['success' => false, 'message' => 'Checkout quote expired. Please calculate checkout again.']);
@@ -56,7 +68,7 @@ function checkout_place_v2(): void
                 if ((int)$codQuery->fetchColumn() !== 1) json_response(422, ['success' => false, 'message' => 'Cash on delivery is not available for every vendor in this order. Choose online payment.']);
             }
         }
-        $cart = cart_details($userId);
+        $cart = cart_details_for_owner($owner);
         if (!$cart['items']) {
             json_response(409, ['success' => false, 'message' => 'Your cart is empty.']);
         }
@@ -69,7 +81,7 @@ function checkout_place_v2(): void
             }
         }
         $vendorIds = array_values(array_unique(array_map(fn($item) => (string)$item['vendor_id'], $cart['items'])));
-        if ($quote['coupon_id'] !== null) {
+        if (!$guest && $quote['coupon_id'] !== null) {
             find_customer_coupon_by_id($db, (string)$quote['coupon_id'], $userId, $vendorIds, (float)$quote['subtotal']);
         }
 
@@ -86,20 +98,25 @@ function checkout_place_v2(): void
         }
 
         $orderNumber = order_number();
-        $addressSnapshot = [
+        $addressSnapshot = $guest ? (json_decode((string)$quote['guest_address_json'],true) ?: []) : [
             'full_name' => $quote['full_name'], 'phone' => $quote['phone'], 'pincode' => $quote['pincode'],
             'address_line1' => $quote['address_line1'], 'address_line2' => $quote['address_line2'],
             'city' => $quote['city'], 'state' => $quote['state'], 'landmark' => $quote['landmark'],
         ];
+        if (!$addressSnapshot) json_response(409,['success'=>false,'message'=>'Delivery details are no longer available. Calculate checkout again.']);
+        $addressSnapshot['billing']=(array)($pricing['billing_address']??$addressSnapshot);
         $paymentStatus = $paymentMethod === 'cod' ? 'cod_pending' : 'pending';
         $orderStatus = $paymentMethod === 'cod' ? 'confirmed' : 'payment_pending';
 
         $db->prepare(
             'INSERT INTO orders
-             (user_id,checkout_quote_id,order_number,status,payment_status,payment_method,currency,subtotal,shipping_amount,discount_amount,tax_amount,total_amount,address_snapshot_json,placed_at,created_at,updated_at)
-             VALUES (:order_user,:order_quote,:order_number,:order_status,:order_payment,:payment_method,"INR",:order_subtotal,:order_shipping,:order_discount,:order_tax,:order_total,:order_address,UTC_TIMESTAMP(),UTC_TIMESTAMP(),UTC_TIMESTAMP())'
+             (user_id,guest_token_hash,guest_email,guest_mobile,account_resolution,checkout_quote_id,order_number,status,payment_status,payment_method,currency,subtotal,shipping_amount,discount_amount,tax_amount,total_amount,address_snapshot_json,placed_at,created_at,updated_at)
+             VALUES (:order_user,:guest_hash,:guest_email,:guest_mobile,:account_resolution,:order_quote,:order_number,:order_status,:order_payment,:payment_method,"INR",:order_subtotal,:order_shipping,:order_discount,:order_tax,:order_total,:order_address,UTC_TIMESTAMP(),UTC_TIMESTAMP(),UTC_TIMESTAMP())'
         )->execute([
-            'order_user' => $userId, 'order_quote' => $quoteId, 'order_number' => $orderNumber,
+            'order_user' => $userId,'guest_hash'=>$guest ? $identity['guest_token_hash'] : null,
+            'guest_email'=>$guest ? $quote['guest_email'] : null,'guest_mobile'=>$guest ? $quote['guest_mobile'] : null,
+            'account_resolution'=>$guest ? 'pending' : 'linked',
+            'order_quote' => $quoteId, 'order_number' => $orderNumber,
             'order_status' => $orderStatus, 'order_payment' => $paymentStatus,
             'payment_method' => $paymentMethod,
             'order_subtotal' => $quote['subtotal'], 'order_shipping' => $quote['shipping_amount'],
@@ -115,7 +132,7 @@ function checkout_place_v2(): void
         // Called after order creation, inside the same transaction,
         // so a failed redeem rolls back the whole order.
         $rewardPoints = (int)($pricing['reward_points_redeem'] ?? 0);
-        if ($rewardPoints > 0) {
+        if (!$guest && $rewardPoints > 0) {
             try {
                 $applied = reward_redeem_for_order(
                     $userId,
@@ -201,18 +218,9 @@ function checkout_place_v2(): void
                 ]);
                 $orderItemId = (int)$db->lastInsertId();
 
-                $commissionStmt = $db->prepare(
-                    'SELECT * FROM commission_rules
-                     WHERE status="active" AND effective_from<=UTC_TIMESTAMP()
-                       AND (effective_until IS NULL OR effective_until>UTC_TIMESTAMP())
-                       AND (vendor_id=:commission_vendor OR vendor_id IS NULL)
-                       AND (category_id IS NULL OR category_id=(SELECT category_id FROM products WHERE id=:commission_product))
-                     ORDER BY (vendor_id IS NOT NULL) DESC,(category_id IS NOT NULL) DESC,effective_from DESC LIMIT 1'
-                );
-                $commissionStmt->execute(['commission_vendor' => $vendorId, 'commission_product' => $item['product_id']]);
-                $commission = $commissionStmt->fetch() ?: [];
-                $commissionPercent = (float)($commission['commission_percent'] ?? 10);
-                $fixedFee = (float)($commission['fixed_fee'] ?? 0);
+                $commission = vendor_effective_commission($db,(string)$vendorId,(string)$item['product_id']);
+                $commissionPercent = (float)$commission['percent'];
+                $fixedFee = (float)$commission['fixed_fee'];
                 $commissionAmount = round(((float)$item['line_subtotal'] - $lineDiscount) * $commissionPercent / 100 + $fixedFee, 2);
                 $vendorNet = round($lineTotal - $commissionAmount, 2);
                 $db->prepare(
@@ -224,7 +232,7 @@ function checkout_place_v2(): void
                     'financial_discount' => $lineDiscount, 'financial_tax' => $lineTax,
                     'financial_percent' => $commissionPercent, 'financial_commission' => $commissionAmount,
                     'financial_fixed' => $fixedFee, 'financial_net' => $vendorNet,
-                    'financial_snapshot' => json_encode(['rule_id' => $commission['id'] ?? null, 'payment_method' => $paymentMethod]),
+                    'financial_snapshot' => json_encode(['source'=>$commission['source'],'rule_id'=>$commission['rule_id'],'plan_id'=>$commission['plan_id'],'payment_method'=>$paymentMethod]),
                 ]);
 
                 if ($paymentMethod === 'cod') {
@@ -251,21 +259,16 @@ function checkout_place_v2(): void
                     $db->prepare(
                         'INSERT INTO inventory_movements
                          (variant_id,vendor_id,movement_type,quantity_delta,reserved_delta,stock_after,reserved_after,reference_type,reference_id,note,actor_type,actor_id,created_at)
-                         VALUES (:movement_variant,:movement_vendor,"sale",:movement_qty,:movement_reserved,:movement_stock,:movement_reserved_after,"order_item",:movement_reference,"Cash-on-delivery order placed","customer",:movement_actor,UTC_TIMESTAMP())'
+                         VALUES (:movement_variant,:movement_vendor,"sale",:movement_qty,:movement_reserved,:movement_stock,:movement_reserved_after,"order_item",:movement_reference,"Cash-on-delivery order placed",:movement_actor_type,:movement_actor,UTC_TIMESTAMP())'
                     )->execute([
                         'movement_variant' => $item['variant_id'], 'movement_vendor' => $vendorId,
                         'movement_qty' => -(int)$item['quantity'], 'movement_reserved' => -(int)$item['quantity'],
                         'movement_stock' => $level['stock_quantity'], 'movement_reserved_after' => $level['reserved_quantity'],
-                        'movement_reference' => (string)$orderItemId, 'movement_actor' => $userId,
+                        'movement_reference' => (string)$orderItemId,
+                        'movement_actor_type' => $guest ? 'system' : 'customer',
+                        'movement_actor' => $guest ? '00000000-0000-0000-0000-000000000000' : $userId,
                     ]);
-                    $db->prepare(
-                        'INSERT INTO vendor_ledger_entries
-                         (id,vendor_id,entry_type,amount,currency,balance_bucket,reference_type,reference_id,description,available_at,created_at)
-                         VALUES (:ledger_id,:ledger_vendor,"order_earning",:ledger_amount,"INR","pending","order_item",:ledger_reference,"Order earning pending delivery",DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY),UTC_TIMESTAMP())'
-                    )->execute([
-                        'ledger_id' => uuid_string(), 'ledger_vendor' => $vendorId, 'ledger_amount' => $vendorNet,
-                        'ledger_reference' => (string)$orderItemId,
-                    ]);
+                    vendor_create_order_earning($db,(string)$vendorId,(string)$orderItemId,(float)$vendorNet);
                 }
             }
 
@@ -278,7 +281,12 @@ function checkout_place_v2(): void
                     'cod_vendor' => $vendorId, 'cod_amount' => $groupTotal,
                 ]);
             }
-            create_notification('vendor', $vendorId, 'new_order', 'New order received', 'A new order is waiting for your acceptance.', '../orders.php', ['order_id' => $orderId, 'group_id' => $groupId]);
+            // Online orders become actionable only after the gateway confirms
+            // payment. Sending the vendor alert here would expose an unpaid
+            // order in their work queue. COD is confirmed immediately.
+            if ($paymentMethod === 'cod') {
+                create_notification('vendor', $vendorId, 'new_order', 'New order received', 'A cash-on-delivery order is waiting for your acceptance.', '../orders.php', ['order_id' => $orderId, 'group_id' => $groupId]);
+            }
         }
 
         $db->prepare('UPDATE checkout_quotes SET status="converted" WHERE id=:converted_quote_id')->execute(['converted_quote_id' => $quoteId]);
@@ -298,7 +306,17 @@ function checkout_place_v2(): void
             'payment_id' => $paymentAttemptId, 'payment_order' => $orderId, 'payment_provider' => $paymentMethod,
             'payment_amount' => $quote['total_amount'], 'payment_status' => $paymentMethod === 'cod' ? 'cod_pending' : 'created',
         ]);
-        // ── Generate invoice for COD orders ──
+        record_status_change('order', (string)$orderId, null, $orderStatus);
+        if (!$guest) attribute_influencer_order($orderId, (string)$userId, (float)$quote['total_amount']);
+        audit_event('customer.order_placed', 'order', (string)$orderId, ['order_number' => $orderNumber, 'payment_method' => $paymentMethod]);
+
+        $accountResult = $paymentMethod === 'cod' && $guest ? finalize_guest_order_account($orderId) : null;
+        if ($paymentMethod === 'cod') {
+            $notificationUserId = $userId ?: ($accountResult['user_id'] ?? null);
+            if ($notificationUserId) {
+                create_notification('customer', (string)$notificationUserId, 'order_confirmed', 'Order confirmed', 'Your cash-on-delivery order '.$orderNumber.' has been confirmed.', '../orders.php', ['order_id'=>$orderId,'order_number'=>$orderNumber]);
+            }
+        }
         if ($paymentMethod === 'cod') {
             try {
                 invoice_generate_for_order($orderId);
@@ -306,10 +324,18 @@ function checkout_place_v2(): void
                 error_log('COD invoice generation failed for order ' . $orderId . ': ' . $e->getMessage());
             }
         }
-
-        record_status_change('order', (string)$orderId, null, $orderStatus);
-        attribute_influencer_order($orderId, $userId, (float)$quote['total_amount']);
-        audit_event('customer.order_placed', 'order', (string)$orderId, ['order_number' => $orderNumber, 'payment_method' => $paymentMethod]);
+        $accountPublic = null;
+        $accountCsrf = null;
+        if ($accountResult) {
+            if ($accountResult['kind'] === 'activation') {
+                $session = create_auth_session('customer',(string)$accountResult['user_id'],false);
+                clear_guest_cart_cookie();
+                $accountCsrf = $session['csrf_token'];
+                $accountPublic = ['kind'=>'activation','email'=>$accountResult['email'],'email_sent'=>null,'activation_url'=>$accountResult['activation_url'],'csrf_token'=>$accountCsrf];
+            } else {
+                $accountPublic = ['kind'=>'existing_account','email'=>masked_email($accountResult['email']),'email_sent'=>null,'login_url'=>$accountResult['login_url']];
+            }
+        }
 
         $response = [
             'success' => true,
@@ -322,10 +348,22 @@ function checkout_place_v2(): void
                 'attempt_id' => $paymentAttemptId, 'provider' => $paymentMethod,
                 'status' => $paymentMethod === 'cod' ? 'cod_pending' : 'created',
             ],
+            'guest' => $guest,
+            'account' => $accountPublic,
+            'csrf_token' => $accountCsrf,
         ];
         finish_idempotent_request((int)$idempotency['id'], 201, $response);
         $db->commit();
+        if ($accountResult) {
+            $sent = deliver_guest_order_account_message($accountResult);
+            $response['account']['email_sent'] = $sent;
+        }
         json_response(201, $response);
+    } catch (VendorPlanCommissionException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        json_response(409, ['success'=>false,'code'=>'VENDOR_ACTIVE_PLAN_REQUIRED','message'=>$e->getMessage()]);
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
             $db->rollBack();

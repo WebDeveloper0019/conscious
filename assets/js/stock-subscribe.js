@@ -46,8 +46,10 @@
             }
 
             btn.disabled = true;
-            var original = btn.innerHTML;
-            btn.innerHTML = 'Saving…';
+            var originalNodes = Array.from(btn.childNodes, function (node) {
+                return node.cloneNode(true);
+            });
+            btn.textContent = 'Saving…';
 
             fetch(API, {
                 method: 'POST',
@@ -59,7 +61,7 @@
             .then(function (d) {
                 if (d.success === false) throw new Error(d.message || 'Failed');
                 var msg = btn.getAttribute('data-label-success') || d.message || 'Subscribed!';
-                btn.innerHTML = msg;
+                btn.textContent = msg;
                 btn.style.background = '#10B981';
                 btn.style.color = '#fff';
                 btn.style.borderColor = '#10B981';
@@ -67,7 +69,9 @@
             })
             .catch(function (err) {
                 alert('Error: ' + err.message);
-                btn.innerHTML = original;
+                btn.replaceChildren.apply(btn, originalNodes.map(function (node) {
+                    return node.cloneNode(true);
+                }));
                 btn.disabled = false;
             });
         });

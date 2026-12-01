@@ -98,7 +98,12 @@ if ($session['principal_type'] === 'customer') {
 }
 function current_csrf_token(): string {
     $session=current_auth_session(true); $csrf=(string)($_COOKIE[CSRF_COOKIE]??'');
-    if($csrf===''||!hash_equals((string)$session['csrf_hash'],session_hash($csrf)))json_response(419,['success'=>false,'message'=>'Your security token expired. Sign in again.']);
+    if($csrf===''||!hash_equals((string)$session['csrf_hash'],session_hash($csrf))){
+        if(!in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true))json_response(419,['success'=>false,'message'=>'Your security token expired. Refresh and try again.']);
+        $csrf=bin2hex(random_bytes(24));
+        get_db()->prepare('UPDATE auth_sessions SET csrf_hash=:hash,last_seen_at=UTC_TIMESTAMP() WHERE id=:id AND revoked_at IS NULL')->execute(['hash'=>session_hash($csrf),'id'=>$session['id']]);
+        setcookie(CSRF_COOKIE,$csrf,['expires'=>0,'path'=>'/','secure'=>secure_cookie(),'httponly'=>false,'samesite'=>'Lax']);
+    }
     return $csrf;
 }
 function verify_session_csrf(): void {

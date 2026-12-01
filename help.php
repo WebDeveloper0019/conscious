@@ -61,7 +61,7 @@
         <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">Track My Order</div>
         <div style="font-size:0.875rem;color:var(--text-muted);">Real-time delivery updates</div>
       </a>
-      <a href="portals/modules/customer/returns.php" style="background:white;border-radius:var(--r-xl);border:1.5px solid var(--border-warm);padding:28px;text-align:center;text-decoration:none;color:inherit;" class="bc-reveal delay-1">
+      <a href="/conscious/account/returns" style="background:white;border-radius:var(--r-xl);border:1.5px solid var(--border-warm);padding:28px;text-align:center;text-decoration:none;color:inherit;" class="bc-reveal delay-1">
         <div style="width:60px;height:60px;border-radius:var(--r-lg);background:var(--green-pale);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:1.75rem;color:var(--green-dark);"><i class="fa-solid fa-rotate-left"></i></div>
         <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">Returns & Refunds</div>
         <div style="font-size:0.875rem;color:var(--text-muted);">7-day easy returns</div>

@@ -112,7 +112,7 @@ if ($method === 'POST') {
     json_response(201, [
         'success' => true,
         'message' => $asset['scan_status'] === 'bypassed'
-            ? ($replacedAssets ? 'Document replaced for local testing. Security scanning is bypassed.' : 'Document uploaded for local testing. Security scanning is bypassed.')
+            ? malware_scan_bypass_message($replacedAssets ? 'Document replacement' : 'Document')
             : ($replacedAssets ? 'Document replaced securely and queued for security scanning.' : 'Document uploaded securely and queued for security scanning.'),
         'document' => [
             'id' => $documentId,

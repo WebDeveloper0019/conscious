@@ -41,14 +41,12 @@
             location.assign('/conscious/admin/verify'); return;
           }
           sessionStorage.removeItem('ci_admin_mfa_challenge');
-          if (login.csrf_token) sessionStorage.setItem('ci_admin_csrf_token', login.csrf_token);
           location.assign('/conscious/admin');
         } else {
           var challenge = sessionStorage.getItem('ci_admin_mfa_challenge');
           if (!challenge) throw new Error('This verification session has expired. Sign in again.');
           var verified = await post('verify-mfa.php', { challenge_token: challenge, code: form.elements.code.value.trim() });
           sessionStorage.removeItem('ci_admin_mfa_challenge');
-          if (verified.csrf_token) sessionStorage.setItem('ci_admin_csrf_token', verified.csrf_token);
           location.assign('/conscious/admin');
         }
       } catch (error) { toast(error.message, 'error'); }

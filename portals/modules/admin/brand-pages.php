@@ -1,0 +1,2 @@
+<?php
+require_once __DIR__.'/../../../api/lib/helpers.php';require_once __DIR__.'/../../../api/lib/admin.php';require_admin('vendor_plans.manage');$pageTitle='Store page reviews';$pageSubtitle='Approve plan-controlled public brand pages';$activePage='brand-pages';$adminPageScript='assets/js/brand-pages-live.js?v=20261130-1';require __DIR__.'/layouts/head.php';require __DIR__.'/pages/brand-pages-live.php';require __DIR__.'/layouts/foot.php';

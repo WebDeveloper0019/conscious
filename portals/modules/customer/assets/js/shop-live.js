@@ -94,7 +94,7 @@
         var image = imageUrl(product.image_url);
         if (image) { var photo = el('img'); photo.src = image; photo.alt = product.name || 'Product'; link.append(photo); }
         var body = el('div', 'cp-product-copy');
-        body.append(el('small', '', product.vendor_name || 'Verified maker'));
+        var maker=product.store_slug?el('a','cp-maker',product.vendor_name||'Verified maker'):el('small','',product.vendor_name||'Verified maker');if(product.store_slug)maker.href='/conscious/brand/'+encodeURIComponent(product.store_slug);body.append(maker);
         var name = el('h3'); name.textContent = product.name || 'Product'; body.append(name);
         body.append(el('strong', '', currency.format(Number(product.selling_price) || 0)));
         var button = el('button', 'cc-btn primary', 'Add to bag'); button.type = 'button';

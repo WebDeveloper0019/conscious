@@ -1,6 +1,16 @@
 <?php /* Shared public storefront header. Dashboard layouts do not include this file. */ ?>
 <link rel="stylesheet" href="/conscious/assets/css/site-motion.css?v=20261026-1">
+<link rel="stylesheet" href="/conscious/assets/css/wildlife-loader.css?v=<?= @filemtime($_SERVER['DOCUMENT_ROOT'] . '/conscious/assets/css/wildlife-loader.css') ?: '1' ?>">
 <script src="/conscious/assets/js/inline-form-feedback.js?v=20261031" defer></script>
+<script>
+  (function () {
+    var loader = document.getElementById('bc-preloader');
+    if (loader) {
+      loader.setAttribute('data-wildlife-loader', 'pending');
+      loader.setAttribute('aria-label', 'Conscious India is preparing the marketplace');
+    }
+  }());
+</script>
 <div class="bc-announce-bar" aria-label="Conscious India partner links">
   <div class="bc-announce-track container">
     <div class="bc-utility-inner">
@@ -577,5 +587,5 @@
   </div>
 </nav>
 <div class="bc-overlay" id="bc-overlay"></div>
-<script src="/conscious/assets/js/ai-assistant.js?v=20261114-puji4" data-ci-ai-assistant="true"></script>
+<script src="/conscious/assets/js/ai-assistant.js?v=20261129-puji5" data-ci-ai-assistant="true"></script>
 

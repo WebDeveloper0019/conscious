@@ -1,3 +1,7 @@
+<?php
+header('Location: /conscious/join?type=influencer', true, 302);
+exit;
+?>
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
@@ -136,6 +140,5 @@
 <?php require $_SERVER['DOCUMENT_ROOT'] . '/conscious/includes/public-footer.php'; ?>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/bharatcraft.js?v=20261017-1"></script>
-<script src="assets/js/influencer-admin-demo.js"></script>
 </body>
 </html>

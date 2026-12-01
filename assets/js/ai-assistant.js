@@ -4,7 +4,7 @@
   const ownScript = document.currentScript;
   if (!ownScript || document.getElementById('ci-ai-launcher')) return;
   const endpoint = new URL('../../api/ai/chat.php', ownScript.src).href;
-  const avatarUrl = new URL('../images/assistant/website-guide.png?v=20261114-puji1', ownScript.src).href;
+  const avatarUrl = new URL('../images/assistant/website-guide.png?v=20261129-puji2', ownScript.src).href;
   const css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = new URL('../css/ai-assistant.css?v=20261114-puji4', ownScript.src).href;
   document.head.appendChild(css);

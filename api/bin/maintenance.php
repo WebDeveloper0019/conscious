@@ -5,12 +5,14 @@ require_once __DIR__.'/../lib/helpers.php';
 require_once __DIR__.'/../lib/commerce.php';
 require_once __DIR__.'/../lib/payment.php';
 require_once __DIR__.'/../lib/razorpay.php';
+require_once __DIR__.'/../lib/vendor-settlements.php';
 $db = get_db();
 $expiredQuotes = 0;
 $expiredBookings = 0;
 $expiredPayments = 0;
 $reconciledPayments = 0;
 $heldForReconciliation = 0;
+$maturedSettlements = 0;
 
 $db->beginTransaction();
 try {
@@ -29,6 +31,7 @@ try {
     $db->prepare('UPDATE sustainability_claims SET public_status="hidden",review_status="expired",updated_at=UTC_TIMESTAMP() WHERE valid_until<CURDATE() AND review_status="approved"')->execute();
     $db->prepare('UPDATE vendor_certificates SET verification_status="expired",updated_at=UTC_TIMESTAMP() WHERE valid_until IS NOT NULL AND valid_until<CURDATE() AND verification_status="verified"')->execute();
     $db->prepare('UPDATE auth_sessions SET revoked_at=UTC_TIMESTAMP(),revoke_reason="expired" WHERE revoked_at IS NULL AND expires_at<=UTC_TIMESTAMP()')->execute();
+    $maturedSettlements=vendor_promote_matured_settlements($db);
     $db->commit();
 } catch (Throwable $error) {
     if ($db->inTransaction()) $db->rollBack();
@@ -61,20 +64,22 @@ foreach ($pending as $attempt) {
         }
     }
     if ($capturedId === null && $unsafeToRelease) {$heldForReconciliation++;continue;}
+    $accountResult = null;
     $db->beginTransaction();
     try {
         $lock = $db->prepare('SELECT status,payment_status FROM orders WHERE id=:id FOR UPDATE');
         $lock->execute(['id'=>$attempt['order_id']]);
         $order = $lock->fetch();
         if ($order && $order['status']==='payment_pending' && $order['payment_status']==='pending') {
-            if ($capturedId !== null) {confirm_online_order((int)$attempt['order_id'],$capturedId);$reconciledPayments++;}
+            if ($capturedId !== null) {$accountResult=confirm_online_order((int)$attempt['order_id'],$capturedId);$reconciledPayments++;}
             else {fail_online_order((int)$attempt['order_id'],'Payment reservation expired without a captured payment.');$expiredPayments++;}
         }
         $db->commit();
+        deliver_guest_order_account_message($accountResult);
     } catch (Throwable $error) {
         if ($db->inTransaction()) $db->rollBack();
         $heldForReconciliation++;
         error_log('Payment maintenance failed for order '.$attempt['order_id'].': '.$error->getMessage());
     }
 }
-fwrite(STDOUT,"Maintenance complete: {$expiredQuotes} quotes, {$expiredBookings} bookings, {$expiredPayments} unpaid orders expired; {$reconciledPayments} captured orders confirmed; {$heldForReconciliation} payment attempts held for reconciliation.\n");
+fwrite(STDOUT,"Maintenance complete: {$expiredQuotes} quotes, {$expiredBookings} bookings, {$expiredPayments} unpaid orders expired; {$reconciledPayments} captured orders confirmed; {$heldForReconciliation} payment attempts held for reconciliation; {$maturedSettlements} vendor settlements became available.\n");

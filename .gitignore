@@ -21,6 +21,8 @@ api/lib/tcpdf/
 *.log
 *.tmp
 *.temp
+aria_log*
+/tmp/
 
 # Operating-system files
 .DS_Store

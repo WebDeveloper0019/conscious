@@ -87,7 +87,8 @@ function credit_note_generate_for_refund(string $refundId): array
     }
 
     // Buyer snapshot
-    $billing = json_decode((string)$refund['address_snapshot_json'], true) ?: [];
+    $addressSnapshot = json_decode((string)$refund['address_snapshot_json'], true) ?: [];
+    $billing = isset($addressSnapshot['billing']) && is_array($addressSnapshot['billing']) ? $addressSnapshot['billing'] : $addressSnapshot;
     $buyer = [
         'name'    => trim(($refund['first_name'] ?? '') . ' ' . ($refund['last_name'] ?? '')),
         'email'   => (string)$refund['email'],

@@ -35,6 +35,9 @@ document.addEventListener('DOMContentLoaded', function () {
 function initPreloader() {
   const preloader = document.getElementById('bc-preloader');
   if (!preloader) return;
+  // The shared public layout upgrades this element to the Three.js wildlife
+  // loader. Its own lifecycle controls scroll locking and dismissal.
+  if (preloader.hasAttribute('data-wildlife-loader')) return;
 
   const logo = preloader.querySelector('.bc-preloader-symbol');
   if (logo) {
@@ -1237,26 +1240,37 @@ function showModal(modalId) {
 
 // Toast Utility
 function showToast(message, type = 'info') {
-  const toastContainer = document.getElementById('bc-toast-container');
+  let toastContainer = document.getElementById('bc-toast-container');
   if (!toastContainer) {
-    const container = document.createElement('div');
-    container.id = 'bc-toast-container';
-    container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
-    document.body.appendChild(container);
+    toastContainer = document.createElement('div');
+    toastContainer.id = 'bc-toast-container';
+    toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+    document.body.appendChild(toastContainer);
   }
-  
+
   const toastId = 'toast-' + Date.now();
-  const toastHtml = `
-    <div id="${toastId}" class="toast align-items-center text-white bg-${type === 'error' ? 'danger' : type === 'success' ? 'success' : 'primary'} border-0" role="alert" aria-live="assertive" aria-atomic="true">
-      <div class="d-flex">
-        <div class="toast-body">${message}</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-      </div>
-    </div>
-  `;
-  
-  document.getElementById('bc-toast-container').insertAdjacentHTML('beforeend', toastHtml);
-  const toastEl = document.getElementById(toastId);
+  const background = type === 'error' ? 'danger' : type === 'success' ? 'success' : 'primary';
+  const toastEl = document.createElement('div');
+  toastEl.id = toastId;
+  toastEl.className = `toast align-items-center text-white bg-${background} border-0`;
+  toastEl.setAttribute('role', 'alert');
+  toastEl.setAttribute('aria-live', 'assertive');
+  toastEl.setAttribute('aria-atomic', 'true');
+
+  const row = document.createElement('div');
+  row.className = 'd-flex';
+  const body = document.createElement('div');
+  body.className = 'toast-body';
+  body.textContent = String(message || '');
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'btn-close btn-close-white me-2 m-auto';
+  close.setAttribute('data-bs-dismiss', 'toast');
+  close.setAttribute('aria-label', 'Close');
+  row.append(body, close);
+  toastEl.append(row);
+  toastContainer.append(toastEl);
+
   const bsToast = new bootstrap.Toast(toastEl);
   bsToast.show();
   
@@ -1312,7 +1326,7 @@ function toggleLoading(selector, show) {
   const source = document.currentScript && document.currentScript.src;
   if (!source || document.querySelector('script[data-ci-ai-assistant]')) return;
   const script = document.createElement('script');
-  script.src = new URL('ai-assistant.js?v=20261114-puji1', source).href;
+  script.src = new URL('ai-assistant.js?v=20261129-puji5', source).href;
   script.defer = true;
   script.dataset.ciAiAssistant = 'true';
   document.head.appendChild(script);

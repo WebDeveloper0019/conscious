@@ -1,293 +1,94 @@
-<!DOCTYPE html>
+<?php
+declare(strict_types=1);
+$events = [
+  'bazaar' => ['title'=>'Conscious Craft Bazaar','type'=>'Artisan market','day'=>'12','month'=>'Aug','date'=>'12–13 August 2026','time'=>'11:00 AM – 8:00 PM','venue'=>'Jayamahal Palace, Bengaluru','address'=>'Jayamahal Palace, Bengaluru, Karnataka','summary'=>'A considered market of makers, textiles, food and everyday sustainable discoveries.','about'=>'Meet independent labels and community craftspeople over two mindful days. Discover regional textiles, responsible homeware, conscious food and hands-on making while hearing the stories behind every product.','image'=>'/conscious/assets/images/portfolio-artisan-stories.png','stall'=>'₹1,999','workshop'=>'₹1,599','schedule'=>[['11:00 AM','Welcome and doors open','Visitor check-in, marketplace preview and introductions to participating makers.'],['12:30 PM','Maker stories and demonstrations','Short talks and live process demonstrations across the experience floor.'],['3:00 PM','Workshops and conversations','Bookable hands-on sessions and facilitated discussions for visitors and partners.'],['6:30 PM','Community gathering','Connect with exhibitors, collaborators and the Conscious India events team.']]],
+  'festival' => ['title'=>'Slow Living Festival','type'=>'Festival','day'=>'24','month'=>'Aug','date'=>'24 August 2026','time'=>'10:00 AM – 7:00 PM','venue'=>'Jio World Garden, Mumbai','address'=>'Jio World Garden, Bandra Kurla Complex, Mumbai, Maharashtra','summary'=>'A slower day of conscious food, craft, wellbeing and learning in the city.','about'=>'Spend a day with makers, facilitators and conscious-living practitioners from across India. The programme combines thoughtful shopping, practical sessions and conversations that make slower living approachable.','image'=>'/conscious/assets/images/portfolio-slow-home.png','stall'=>'₹2,499','workshop'=>'₹1,599','schedule'=>[['10:00 AM','Festival welcome','Check in, collect the day guide and explore the conscious marketplace.'],['12:00 PM','Food and wellbeing conversations','Practical ideas for bringing slower rhythms into everyday city life.'],['2:30 PM','Guided workshops','Join bookable sessions led by makers and conscious-living practitioners.'],['5:30 PM','Community closing','An open gathering with hosts, speakers and participating brands.']]],
+  'earth' => ['title'=>'Design for Earth','type'=>'Design showcase','day'=>'06','month'=>'Sep','date'=>'06 September 2026','time'=>'11:00 AM – 6:00 PM','venue'=>'India Habitat Centre, New Delhi','address'=>'India Habitat Centre, Lodhi Road, New Delhi','summary'=>'A design showcase for circular ideas, material stories and emerging makers.','about'=>'Explore new materials, circular product systems and the work of designers building with a lighter footprint. Exhibits pair finished objects with the processes, experiments and people behind them.','image'=>'/conscious/assets/images/portfolio-mindful-styling.png','stall'=>'₹1,999','workshop'=>null,'schedule'=>[['11:00 AM','Showcase opens','Explore the material library and meet participating studios.'],['12:30 PM','Designing with less','A conversation about circular systems, repair and responsible sourcing.'],['3:00 PM','Material demonstrations','See emerging materials and fabrication processes in practice.'],['5:00 PM','Designer exchange','Meet the exhibitors and discuss ideas, commissions and collaborations.']]],
+];
+$key = preg_replace('/[^a-z0-9_-]/', '', strtolower((string)($_GET['event'] ?? 'bazaar')));
+$event = $events[$key] ?? $events['bazaar'];
+function ed(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+?>
+<!doctype html>
 <html lang="en" dir="ltr">
 <head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#FF9933" />
-  <meta name="robots" content="index, follow" />
-  <meta name="description" content="India's largest sustainability conference — 3 days, 60+ speakers, 200+ brands at NSIC, New Delhi. Free entry." />
-  <meta name="author" content="Conscious India" />
-  <meta property="og:title" content="Sustainable Living Summit 2025 | Conscious India" />
-  <meta property="og:description" content="India's largest sustainability conference — free entry, 3 days, New Delhi." />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Conscious India" />
-  <title>Sustainable Living Summit 2025 — Conscious India Events</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="../assets/css/bharatcraft.css?v=20261114" />
-  <link rel="stylesheet" href="../assets/css/event-management.css" />
-<style>
-.bc-breadcrumb-wrap{background:var(--bg-cream);border-bottom:1px solid var(--border-warm);padding:10px 0;}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#244532">
+  <meta name="description" content="<?= ed($event['summary']) ?>">
+  <title><?= ed($event['title']) ?> — Conscious India Events</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/conscious/assets/css/bharatcraft.css?v=20261114">
+  <link rel="stylesheet" href="/conscious/assets/css/event-management.css">
+  <link rel="stylesheet" href="/conscious/assets/css/event-detail-redesign.css?v=20261128-1">
+  <link rel="stylesheet" href="/conscious/assets/css/event-detail-tabs.css?v=20261129-1">
 </head>
 <body>
-
-<!-- PRELOADER -->
-<div id="bc-preloader" role="status" aria-label="Loading Conscious India">
-  <img src="../assets/images/symbol.png" alt="Conscious India" class="bc-preloader-symbol" width="90" height="90" aria-hidden="true" />
-  <div class="bc-preloader-brand">Conscious India</div>
-  <div class="bc-preloader-chakra"></div>
-</div>
-
-<!-- DESKTOP HEADER (subdirectory) -->
 <?php require $_SERVER['DOCUMENT_ROOT'] . '/conscious/includes/public-header.php'; ?>
-<main id="main-content">
+<main id="main-content" class="ed-page">
+  <div class="ed-breadcrumb"><div class="ed-shell"><nav aria-label="Breadcrumb"><ol><li><a href="/conscious/">Home</a></li><li aria-hidden="true">/</li><li><a href="/conscious/events/">Events</a></li><li aria-hidden="true">/</li><li aria-current="page"><?= ed($event['title']) ?></li></ol></nav></div></div>
 
-<div class="bc-breadcrumb-wrap" style="background:var(--bg-cream);border-bottom:1px solid var(--border-warm);padding:10px 0;">
-  <div class="container">
-    <nav aria-label="Breadcrumb">
-      <ol class="breadcrumb mb-0" style="font-size:0.8125rem;">
-        <li class="breadcrumb-item"><a href="/conscious/">Home</a></li>
-<li class="breadcrumb-item"><a href="/conscious/events">Events</a></li>
-<li class="breadcrumb-item active" aria-current="page" id="event-breadcrumb">Sustainable Living Summit</li>
-      </ol>
-    </nav>
-  </div>
-</div>
-
-<section class="section-py-sm ev-detail-art summit" style="background:linear-gradient(135deg,var(--navy),#0A0040);">
-  <div class="container">
-    <div class="bc-reveal ev-detail-hero-grid">
-      <div style="color:white;">
-        <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-          <span class="bc-badge" style="background:var(--saffron);color:white;">⭐ Featured Event</span>
-          <span class="bc-badge" style="background:rgba(19,136,8,0.3);color:#5EE85E;border:1px solid rgba(19,136,8,0.4);"><i class="fa-solid fa-circle-check"></i> Free Entry</span>
+  <section class="ed-hero" aria-labelledby="event-title">
+    <div class="ed-shell ed-hero-grid">
+      <div class="ed-media"><img src="<?= ed($event['image']) ?>" alt="<?= ed($event['title']) ?>"><time class="ed-date-card"><strong><?= ed($event['day']) ?></strong><span><?= ed($event['month']) ?></span></time><div class="ed-image-caption"><strong>Conscious India curated experience</strong>Verified organizers · Thoughtful participation</div></div>
+      <div class="ed-copy">
+        <div class="ed-tags"><span class="ed-tag"><?= ed($event['type']) ?></span><span class="ed-tag warm">Curated event</span></div>
+        <span class="ed-kicker">Conscious experiences across India</span>
+        <h1 id="event-title"><?= ed($event['title']) ?></h1>
+        <p class="ed-summary"><?= ed($event['summary']) ?></p>
+        <div class="ed-facts">
+          <div class="ed-fact"><i class="fa-regular fa-calendar" aria-hidden="true"></i><div><small>Date</small><strong><?= ed($event['date']) ?></strong></div></div>
+          <div class="ed-fact"><i class="fa-regular fa-clock" aria-hidden="true"></i><div><small>Time</small><strong><?= ed($event['time']) ?></strong></div></div>
+          <div class="ed-fact"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><div><small>Venue</small><strong><?= ed($event['venue']) ?></strong></div></div>
+          <div class="ed-fact"><i class="fa-solid fa-users" aria-hidden="true"></i><div><small>For</small><strong>Visitors, makers and partners</strong></div></div>
         </div>
-        <h1 id="event-title" style="font-family:var(--font-display);font-size:clamp(1.75rem,3vw,2.75rem);font-weight:800;margin-bottom:12px;">Sustainable Living Summit 2025</h1>
-        <p data-event-summary style="font-size:1.0625rem;color:rgba(255,255,255,0.8);line-height:1.7;margin-bottom:20px;">India's largest sustainability conference bringing together conscious brands, artisans, policymakers and 5,000+ conscious citizens for 3 transformative days.</p>
-        <div class="ev-detail-meta-grid">
-          <div style="display:flex;gap:10px;align-items:center;"><div style="width:36px;height:36px;border-radius:var(--r-sm);background:rgba(255,153,51,0.2);display:flex;align-items:center;justify-content:center;color:var(--saffron-light);flex-shrink:0;"><i class="fa-regular fa-calendar"></i></div><div><div style="font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:2px;">Dates</div><div data-event-date style="font-weight:600;font-size:0.9375rem;">15–17 February 2025</div></div></div>
-          <div style="display:flex;gap:10px;align-items:center;"><div style="width:36px;height:36px;border-radius:var(--r-sm);background:rgba(255,153,51,0.2);display:flex;align-items:center;justify-content:center;color:var(--saffron-light);flex-shrink:0;"><i class="fa-solid fa-location-dot"></i></div><div><div style="font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:2px;">Venue</div><div data-event-venue style="font-weight:600;font-size:0.9375rem;">NSIC Exhibition Grounds, New Delhi</div></div></div>
-          <div style="display:flex;gap:10px;align-items:center;"><div style="width:36px;height:36px;border-radius:var(--r-sm);background:rgba(255,153,51,0.2);display:flex;align-items:center;justify-content:center;color:var(--saffron-light);flex-shrink:0;"><i class="fa-regular fa-clock"></i></div><div><div style="font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:2px;">Timing</div><div data-event-time style="font-weight:600;font-size:0.9375rem;">10:00 AM – 8:00 PM daily</div></div></div>
-          <div style="display:flex;gap:10px;align-items:center;"><div style="width:36px;height:36px;border-radius:var(--r-sm);background:rgba(255,153,51,0.2);display:flex;align-items:center;justify-content:center;color:var(--saffron-light);flex-shrink:0;"><i class="fa-regular fa-circle-user"></i></div><div><div style="font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:2px;">Expected</div><div style="font-weight:600;font-size:0.9375rem;">5,000+ Attendees</div></div></div>
-        </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;">
-          <button class="bc-btn bc-btn-primary" type="button" data-open-modal="stall-booking"><i class="fa-solid fa-store"></i> Book a Stall</button>
-          <button class="bc-btn bc-btn-outline-white" type="button" data-open-modal="workshop-booking"><i class="fa-solid fa-chalkboard-user"></i> Organize a Workshop</button>
-          <button class="bc-btn bc-btn-outline-white" type="button" title="Save to Google Calendar" aria-label="Save to Google Calendar"><i class="fa-regular fa-calendar"></i></button>
-        </div>
-      </div>
-      <!-- Countdown -->
-      <div class="bc-event-feat-countdown" id="bc-event-countdown">
-        <div class="bc-countdown-title">Event Starts In</div>
-        <div class="bc-countdown-grid">
-          <div class="bc-countdown-unit">
-            <span class="bc-countdown-val" id="cd-days">28</span>
-            <span class="bc-countdown-lbl">Days</span>
-          </div>
-          <div class="bc-countdown-sep">:</div>
-          <div class="bc-countdown-unit">
-            <span class="bc-countdown-val" id="cd-hrs">14</span>
-            <span class="bc-countdown-lbl">Hours</span>
-          </div>
-          <div class="bc-countdown-sep">:</div>
-          <div class="bc-countdown-unit">
-            <span class="bc-countdown-val" id="cd-min">32</span>
-            <span class="bc-countdown-lbl">Mins</span>
-          </div>
-          <div class="bc-countdown-sep">:</div>
-          <div class="bc-countdown-unit">
-            <span class="bc-countdown-val" id="cd-sec">45</span>
-            <span class="bc-countdown-lbl">Secs</span>
-          </div>
-        </div>
+        <div class="ed-actions"><a class="ed-primary" href="#participate" data-ed-open-tab="participate"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Choose participation</a><a class="ed-secondary" href="#schedule" data-ed-open-tab="schedule"><i class="fa-regular fa-calendar" aria-hidden="true"></i>View schedule</a></div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section style="padding:48px 0;background:var(--bg-cream);">
-  <div class="container">
-    <div class="bc-reveal" style="margin-bottom:30px;" hidden aria-hidden="true">
-      <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
-        <div>
-          <div class="bc-section-label">Live during the event</div>
-          <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--text-primary);margin-bottom:0;">Shop the Event</h2>
-        </div>
-        <span class="small text-muted">Only approved event-partner brands appear here</span>
-      </div>
-      <div class="row g-4">
-        <div class="col-md-6 col-lg-4">
-          <a href="/conscious/events/brand-page" class="card h-100 text-decoration-none border-0 shadow-sm" style="border-radius:20px;overflow:hidden;">
-            <div style="height:140px;background:linear-gradient(135deg,#183d3d,#67b45b);"></div>
-            <div class="card-body">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <h3 class="h6 mb-0">Aravalli Studio</h3>
-                <span class="badge bg-success">Approved</span>
-              </div>
-              <p class="small text-muted mb-3">Handcrafted pottery and ceramic home décor created with sustainable clay and earthy glazes.</p>
-              <div class="d-flex justify-content-between align-items-center text-dark small"><span>4 products</span><span><i class="fa-solid fa-arrow-right"></i></span></div>
-            </div>
-          </a>
-        </div>
-        <div class="col-md-6 col-lg-4">
-          <a href="/conscious/events/brand-page" class="card h-100 text-decoration-none border-0 shadow-sm" style="border-radius:20px;overflow:hidden;">
-            <div style="height:140px;background:linear-gradient(135deg,#4c2f69,#d38f5f);"></div>
-            <div class="card-body">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <h3 class="h6 mb-0">Rasa Collective</h3>
-                <span class="badge bg-success">Approved</span>
-              </div>
-              <p class="small text-muted mb-3">A modern textile house weaving natural dyes, handloom stories and conscious fashion.</p>
-              <div class="d-flex justify-content-between align-items-center text-dark small"><span>6 products</span><span><i class="fa-solid fa-arrow-right"></i></span></div>
-            </div>
-          </a>
-        </div>
-        <div class="col-md-6 col-lg-4">
-          <a href="/conscious/events/brand-page" class="card h-100 text-decoration-none border-0 shadow-sm" style="border-radius:20px;overflow:hidden;">
-            <div style="height:140px;background:linear-gradient(135deg,#154d79,#77a86b);"></div>
-            <div class="card-body">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <h3 class="h6 mb-0">Saffron & Soil</h3>
-                <span class="badge bg-warning text-dark">Pending</span>
-              </div>
-              <p class="small text-muted mb-3">Natural skincare and wellness essentials made from hand-harvested botanicals.</p>
-              <div class="d-flex justify-content-between align-items-center text-dark small"><span>3 products</span><span><i class="fa-solid fa-arrow-right"></i></span></div>
-            </div>
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="container">
-    <div class="ev-detail-main-grid">
-      <!-- Event Details -->
-      <div class="bc-reveal-left">
-        <div style="background:white;border-radius:var(--r-xl);border:1.5px solid var(--border-warm);padding:32px;margin-bottom:24px;">
-          <h2 style="font-family:var(--font-display);font-size:1.375rem;font-weight:700;color:var(--text-primary);margin-bottom:16px;">About the Event</h2>
-          <p data-event-about style="font-size:1rem;color:var(--text-secondary);line-height:1.8;margin-bottom:16px;">The Sustainable Living Summit 2025 is India's most comprehensive annual gathering of sustainability champions. Now in its 5th year, the summit brings together thought leaders, conscious brands, grassroots artisans, policymakers and engaged citizens for three days of inspiration, innovation and action.</p>
-          <p style="font-size:1rem;color:var(--text-secondary);line-height:1.8;">This year's theme is <strong>"Circular by Design"</strong> — exploring how circular economy principles can transform Indian manufacturing, consumption and waste management at scale.</p>
-        </div>
+  <div class="ed-tabbar"><div class="ed-shell ed-tabbar-row"><div class="ed-tabs" role="tablist" aria-label="Event information">
+    <button class="ed-tab" type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-ed-tab="overview"><i class="fa-regular fa-compass" aria-hidden="true"></i>Overview</button>
+    <button class="ed-tab" type="button" role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false" data-ed-tab="schedule"><i class="fa-regular fa-calendar" aria-hidden="true"></i>Schedule</button>
+    <button class="ed-tab" type="button" role="tab" id="tab-venue" aria-controls="panel-venue" aria-selected="false" data-ed-tab="venue"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Venue</button>
+    <button class="ed-tab" type="button" role="tab" id="tab-participate" aria-controls="panel-participate" aria-selected="false" data-ed-tab="participate"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Participate</button>
+  </div><button class="ed-tab-cta" type="button" data-ed-open-tab="participate"><i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Book or participate</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div></div>
 
-        <!-- Schedule/Agenda -->
-        <div style="background:white;border-radius:var(--r-xl);border:1.5px solid var(--border-warm);padding:32px;margin-bottom:24px;">
-          <h2 style="font-family:var(--font-display);font-size:1.375rem;font-weight:700;color:var(--text-primary);margin-bottom:20px;">Event Schedule</h2>
-          <div style="display:flex;flex-direction:column;gap:0;">
-            <div style="display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--border-light);">
-              <div style="width:80px;font-size:0.8125rem;font-weight:700;color:var(--saffron-dark);flex-shrink:0;padding-top:2px;">Day 1<br/><span style="font-size:0.75rem;color:var(--text-muted);font-weight:400;">Feb 15</span></div>
-              <div><div style="font-weight:600;color:var(--text-primary);margin-bottom:4px;">Opening Keynote & Brand Showcase</div><div style="font-size:0.875rem;color:var(--text-muted);">10 AM: Inauguration | 11 AM–6 PM: Brand stalls | 6:30 PM: Keynote by Dr. Sunita Narain</div></div>
-            </div>
-            <div style="display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--border-light);">
-              <div style="width:80px;font-size:0.8125rem;font-weight:700;color:var(--saffron-dark);flex-shrink:0;padding-top:2px;">Day 2<br/><span style="font-size:0.75rem;color:var(--text-muted);font-weight:400;">Feb 16</span></div>
-              <div><div style="font-weight:600;color:var(--text-primary);margin-bottom:4px;">Workshops & Artisan Demos</div><div style="font-size:0.875rem;color:var(--text-muted);">10 AM: Circular Economy panel | 2 PM: Artisan craft demos | 4 PM: Youth sustainability awards</div></div>
-            </div>
-            <div style="display:flex;gap:16px;padding:16px 0;">
-              <div style="width:80px;font-size:0.8125rem;font-weight:700;color:var(--saffron-dark);flex-shrink:0;padding-top:2px;">Day 3<br/><span style="font-size:0.75rem;color:var(--text-muted);font-weight:400;">Feb 17</span></div>
-              <div><div style="font-weight:600;color:var(--text-primary);margin-bottom:4px;">Policy Dialogues & Closing</div><div style="font-size:0.875rem;color:var(--text-muted);">10 AM: Government policy roundtable | 2 PM: Startup showcase | 5 PM: Closing ceremony</div></div>
-            </div>
-          </div>
-        </div>
+  <section class="ed-content"><div class="ed-shell">
+    <section class="ed-tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-ed-panel="overview">
+      <div class="ed-section ed-overview-layout"><div class="ed-overview-copy"><span class="ed-kicker">About the experience</span><h2>Come for the event. Leave with new ideas and connections.</h2><p><?= ed($event['about']) ?></p></div><div class="ed-highlights"><div class="ed-highlight"><i class="fa-solid fa-store" aria-hidden="true"></i><div><strong>Curated marketplace</strong><span>Meet verified makers and conscious brands.</span></div></div><div class="ed-highlight"><i class="fa-solid fa-hands" aria-hidden="true"></i><div><strong>Practical learning</strong><span>See demonstrations and join guided sessions.</span></div></div><div class="ed-highlight"><i class="fa-solid fa-comments" aria-hidden="true"></i><div><strong>Open conversations</strong><span>Hear real stories from founders and practitioners.</span></div></div><div class="ed-highlight"><i class="fa-solid fa-seedling" aria-hidden="true"></i><div><strong>Conscious choices</strong><span>Discover lower-impact materials and practices.</span></div></div></div></div>
+    </section>
 
-        <!-- Map Placeholder -->
-        <div style="background:white;border-radius:var(--r-xl);border:1.5px solid var(--border-warm);overflow:hidden;">
-          <div style="padding:20px 24px;border-bottom:1px solid var(--border-light);">
-            <h3 style="font-family:var(--font-display);font-size:1.125rem;font-weight:700;color:var(--text-primary);margin:0;">Venue Location</h3>
-          </div>
-          <div style="height:240px;background:linear-gradient(135deg,var(--navy-pale),var(--bg-cream));display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
-            <i class="fa-solid fa-map-location-dot" style="font-size:3rem;color:var(--saffron);"></i>
-            <div data-event-address style="font-size:0.9375rem;font-weight:600;color:var(--text-primary);">NSIC Exhibition Grounds, New Delhi</div>
-            <a data-event-map href="https://maps.google.com" target="_blank" rel="noopener" class="bc-btn bc-btn-outline bc-btn-sm"><i class="fa-brands fa-google"></i> Open in Google Maps</a>
-          </div>
-        </div>
-      </div>
+    <section class="ed-tab-panel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" data-ed-panel="schedule" hidden>
+      <div class="ed-section"><span class="ed-kicker">Programme</span><h2>Plan your day</h2><div class="ed-timeline"><?php foreach ($event['schedule'] as $item): ?><article class="ed-agenda"><div class="ed-agenda-time"><?= ed($item[0]) ?></div><div class="ed-agenda-marker"></div><div><h3><?= ed($item[1]) ?></h3><p><?= ed($item[2]) ?></p></div></article><?php endforeach; ?></div></div>
+    </section>
 
-      <!-- Sidebar: Register -->
-      <div class="bc-reveal-right ev-detail-side-stack">
-        <div class="ev-book-panel">
-          <div class="ev-kicker">Participation applications</div>
-          <h2 data-event-participation-title>Bring your work to this event.</h2>
-          <p class="small text-muted">Choose how you would like to participate. Every request is reviewed by our events team.</p>
-          <button type="button" class="ev-book-choice" data-open-modal="stall-booking">
-            <i class="fa-solid fa-store"></i>
-            <span class="ev-choice-copy">
-              <strong>Book a Stall — ₹1,999</strong>
-              <span>Present your brand or products to the community.</span>
-            </span>
-          </button>
-          <button type="button" class="ev-book-choice" data-workshop-choice data-open-modal="workshop-booking">
-            <i class="fa-solid fa-chalkboard-user"></i>
-            <span class="ev-choice-copy">
-              <strong data-event-workshop>Organize a Workshop — ₹1,599</strong>
-              <span>Host a practical learning session at the event.</span>
-            </span>
-          </button>
-          <p class="small text-muted mb-0 mt-3"><i class="fa-solid fa-circle-info"></i> Submission does not charge a payment. Approval happens later.</p>
-        </div>
-        <div data-attendee-registration style="background:white;border-radius:var(--r-xl);border:2px solid var(--saffron);padding:28px;margin-bottom:20px;">
-          <div style="text-align:center;margin-bottom:20px;">
-            <div data-attendee-price style="font-family:var(--font-display);font-size:2.5rem;font-weight:800;color:var(--green);">FREE</div>
-            <div style="font-size:0.875rem;color:var(--text-muted);">Entry for all attendees</div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
-            <input type="text" placeholder="Full Name" style="padding:11px 14px;border:1.5px solid var(--border-warm);border-radius:var(--r-md);font-size:0.9375rem;background:var(--bg-cream);" />
-            <input type="email" placeholder="Email Address" style="padding:11px 14px;border:1.5px solid var(--border-warm);border-radius:var(--r-md);font-size:0.9375rem;background:var(--bg-cream);" />
-            <input type="tel" placeholder="Mobile Number" style="padding:11px 14px;border:1.5px solid var(--border-warm);border-radius:var(--r-md);font-size:0.9375rem;background:var(--bg-cream);" />
-            <select style="padding:11px 14px;border:1.5px solid var(--border-warm);border-radius:var(--r-md);font-size:0.9375rem;background:var(--bg-cream);color:var(--text-secondary);">
-              <option>I am attending as... (Visitor)</option>
-              <option>Brand / Exhibitor</option>
-              <option>Artisan</option>
-              <option>Press / Media</option>
-              <option>Student</option>
-            </select>
-          </div>
-          <button class="bc-btn bc-btn-primary" style="width:100%;justify-content:center;"><i class="fa-solid fa-ticket"></i> Register Now — Free</button>
-          <div style="text-align:center;margin-top:12px;font-size:0.75rem;color:var(--text-muted);">4,219 people already registered</div>
-        </div>
-        <!-- Related Events -->
-        <div style="background:white;border-radius:var(--r-xl);border:1.5px solid var(--border-warm);padding:20px;">
-          <h4 style="font-weight:700;color:var(--text-primary);margin-bottom:14px;font-family:var(--font-display);">More Events</h4>
-          <a href="/conscious/events" style="display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;padding:8px 0;border-bottom:1px solid var(--border-light);">
-            <div style="width:44px;height:44px;border-radius:var(--r-sm);background:linear-gradient(135deg,#2A6E2A,#0A2A0A);display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0;">🪡</div>
-            <div><div style="font-size:0.8125rem;font-weight:600;color:var(--text-primary);">Natural Dyeing Workshop</div><div style="font-size:0.75rem;color:var(--text-muted);">22 Jan · Mumbai</div></div>
-          </a>
-          <a href="/conscious/events" style="display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;padding:8px 0;">
-            <div style="width:44px;height:44px;border-radius:var(--r-sm);background:linear-gradient(135deg,var(--saffron),var(--gold));display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0;">🎪</div>
-            <div><div style="font-size:0.8125rem;font-weight:600;color:var(--text-primary);">Conscious Summer Pop-Up</div><div style="font-size:0.75rem;color:var(--text-muted);">8–9 Feb · Bengaluru</div></div>
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+    <section class="ed-tab-panel" id="panel-venue" role="tabpanel" aria-labelledby="tab-venue" data-ed-panel="venue" hidden>
+      <div class="ed-section"><span class="ed-kicker">Arrival information</span><h2>Everything you need before you travel</h2><div class="ed-venue-experience"><div class="ed-venue-lead"><span class="ed-venue-icon"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></span><div><strong><?= ed($event['venue']) ?></strong><span><?= ed($event['address']) ?></span></div></div><div class="ed-access-grid"><div class="ed-access-card"><i class="fa-regular fa-clock" aria-hidden="true"></i><strong>Recommended arrival</strong><span>Arrive 20–30 minutes early for entry, check-in and orientation.</span></div><div class="ed-access-card"><i class="fa-solid fa-wheelchair-move" aria-hidden="true"></i><strong>Accessibility</strong><span>Contact the event team in advance if you need step-free access or assistance.</span></div><div class="ed-access-card"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><strong>Final instructions</strong><span>Entry guidance and any venue-specific requirements are shared after registration.</span></div></div></div><div class="ed-map-panel"><div class="ed-map-frame"><iframe title="Map showing <?= ed($event['venue']) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=<?= rawurlencode($event['address']) ?>&amp;output=embed"></iframe></div><div class="ed-map-footer"><div><strong>Location map</strong><span><?= ed($event['address']) ?></span></div><a class="ed-secondary" href="https://maps.google.com/?q=<?= rawurlencode($event['address']) ?>" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>Open in Google Maps</a></div></div></div>
+    </section>
 
-<section data-event-shop style="padding:0 0 48px;background:var(--bg-cream);">
-  <div class="container"><div class="bc-reveal"><div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3"><div><div class="bc-section-label">Live during the event</div><h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--text-primary);margin-bottom:0;">Shop the Event</h2></div><span class="small text-muted">Approved event-partner brands only</span></div><div class="row g-4" data-approved-event-brands><div class="col-md-6 col-lg-4"><a href="/conscious/events/brand-page?brand=aravalli" class="card h-100 text-decoration-none border-0 shadow-sm" style="border-radius:20px;overflow:hidden;"><div style="height:140px;background:linear-gradient(135deg,#183d3d,#67b45b);"></div><div class="card-body"><div class="d-flex align-items-center justify-content-between mb-3"><h3 class="h6 mb-0">Aravalli Studio</h3><span class="badge bg-success">Approved</span></div><p class="small text-muted mb-3">Handcrafted pottery and ceramic home décor created with sustainable clay and earthy glazes.</p><div class="d-flex justify-content-between align-items-center text-dark small"><span>4 products</span><span><i class="fa-solid fa-arrow-right"></i></span></div></div></a></div><div class="col-md-6 col-lg-4"><a href="/conscious/events/brand-page?brand=rasa" class="card h-100 text-decoration-none border-0 shadow-sm" style="border-radius:20px;overflow:hidden;"><div style="height:140px;background:linear-gradient(135deg,#4c2f69,#d38f5f);"></div><div class="card-body"><div class="d-flex align-items-center justify-content-between mb-3"><h3 class="h6 mb-0">Rasa Collective</h3><span class="badge bg-success">Approved</span></div><p class="small text-muted mb-3">A modern textile house weaving natural dyes, handloom stories and conscious fashion.</p><div class="d-flex justify-content-between align-items-center text-dark small"><span>6 products</span><span><i class="fa-solid fa-arrow-right"></i></span></div></div></a></div></div></div></div>
-</section>
+    <section class="ed-tab-panel" id="panel-participate" role="tabpanel" aria-labelledby="tab-participate" data-ed-panel="participate" hidden>
+      <div class="ed-panel-heading"><div><span class="ed-kicker">Ways to join</span><h2>Choose your place in the experience</h2></div><p>Attend as a visitor, present your products or propose a practical session. Each path has a clear next step.</p></div>
+      <div class="ed-participation-grid"><section class="ed-panel"><span class="ed-kicker">For brands and makers</span><h2>Bring your work to this event</h2><p>Choose a participation route. The events team reviews every request before approval.</p><button type="button" class="ed-choice" data-open-modal="stall-booking"><i class="fa-solid fa-store" aria-hidden="true"></i><span><strong>Apply for a stall</strong><small>Present products and meet visitors.</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button><?php if ($event['workshop']): ?><button type="button" class="ed-choice" data-open-modal="workshop-booking"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i><span><strong>Propose a workshop</strong><small>Host a practical learning session.</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button><?php endif; ?><p class="ed-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Applications are reviewed first. No payment is taken at submission.</p></section><section class="ed-panel ed-ticket" data-attendee-registration><span class="ed-kicker">For visitors</span><h2>Attend the experience</h2><div class="ed-price">Registration details</div><p>Open visitor registration, availability and entry instructions for this event.</p><button class="ed-primary" type="button"><i class="fa-solid fa-ticket" aria-hidden="true"></i>View registration</button><p class="ed-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>Your place is confirmed only after the registration flow is completed.</p></section></div>
+    </section>
+    <aside class="ed-booking-rail" aria-label="Quick event booking"><span class="ed-kicker">Reserve your place</span><h2>Attend <?= ed($event['title']) ?></h2><div class="ed-rail-facts"><span><i class="fa-regular fa-calendar" aria-hidden="true"></i><?= ed($event['date']) ?></span><span><i class="fa-solid fa-location-dot" aria-hidden="true"></i><?= ed($event['venue']) ?></span></div><button class="ed-primary" type="button" data-ed-open-tab="participate"><i class="fa-solid fa-ticket" aria-hidden="true"></i>View booking options</button><button class="ed-rail-link" type="button" data-open-modal="stall-booking"><i class="fa-solid fa-store" aria-hidden="true"></i>Apply as an exhibitor</button><p><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>Registration and applications are confirmed only after review.</p></aside>
+  </div></section>
 
-<section class="bc-newsletter-section section-py" aria-labelledby="newsletter-heading">
-  <div class="container">
-    <div class="bc-newsletter-inner bc-reveal">
-      <div class="bc-section-label">Stay Connected</div>
-      <h2 class="bc-section-title" id="newsletter-heading">Join the Conscious Community</h2>
-      <p class="bc-section-desc">Get curated stories, upcoming events, exclusive offers &amp; sustainability insights delivered to your inbox.</p>
-      <form class="bc-newsletter-form" id="bc-newsletter-form" novalidate>
-        <input class="bc-newsletter-input" type="email" placeholder="Enter your email address" aria-label="Email address" required />
-        <button class="bc-newsletter-submit" type="submit"><i class="fa-solid fa-paper-plane"></i> Subscribe</button>
-      </form>
-      <div class="bc-newsletter-perks">
-        <span class="bc-newsletter-perk"><i class="fa-solid fa-check-circle"></i> No spam, ever</span>
-        <span class="bc-newsletter-perk"><i class="fa-solid fa-check-circle"></i> Unsubscribe anytime</span>
-        <span class="bc-newsletter-perk"><i class="fa-solid fa-check-circle"></i> 50,000+ conscious subscribers</span>
-      </div>
-    </div>
-  </div>
-</section>
+  <section class="ed-related" aria-labelledby="related-events-title"><div class="ed-shell"><div class="ed-related-head"><div><span class="ed-kicker">Keep exploring</span><h2 id="related-events-title">More conscious experiences</h2></div><a class="ed-secondary" href="/conscious/events/">View all events</a></div><div class="ed-related-grid"><a class="ed-related-card" href="/conscious/events/event-detail?event=bazaar"><img src="/conscious/assets/images/portfolio-artisan-stories.png" alt="Artisan market"><div><strong>Conscious Craft Bazaar</strong><span>Bengaluru · Artisan market</span></div></a><a class="ed-related-card" href="/conscious/events/event-detail?event=festival"><img src="/conscious/assets/images/portfolio-slow-home.png" alt="Slow living festival"><div><strong>Slow Living Festival</strong><span>Mumbai · Festival</span></div></a><a class="ed-related-card" href="/conscious/events/event-detail?event=earth"><img src="/conscious/assets/images/portfolio-mindful-styling.png" alt="Design showcase"><div><strong>Design for Earth</strong><span>New Delhi · Showcase</span></div></a></div></div></section>
 </main>
 
 <?php require $_SERVER['DOCUMENT_ROOT'] . '/conscious/includes/public-footer.php'; ?>
 
-<button class="bc-back-top" id="bc-back-top" aria-label="Scroll back to top" title="Back to Top">
-  <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>
-</button>
+<div class="ev-modal" id="stall-booking" aria-hidden="true"><div class="ev-modal-box" role="dialog" aria-modal="true" aria-labelledby="stall-title"><div class="ev-modal-head"><h2 id="stall-title">Apply for a Stall <small class="text-muted">· <?= ed($event['stall']) ?></small></h2><button class="ev-close" data-close-modal aria-label="Close">&times;</button></div><div class="ev-modal-body"><form data-static-submit><div class="ev-fields"><label><span class="ev-label">Full name *</span><input class="ev-input" required></label><label><span class="ev-label">Email address *</span><input class="ev-input" type="email" required></label><label><span class="ev-label">Phone number *</span><input class="ev-input" type="tel" required></label><label><span class="ev-label">Business or brand name *</span><input class="ev-input" required></label><label class="wide"><span class="ev-label">What will you showcase? *</span><textarea class="ev-textarea" required></textarea></label><label class="wide"><span class="ev-label">Setup requirements</span><textarea class="ev-textarea"></textarea></label></div><button class="ev-btn" type="submit">Submit stall application</button></form><div class="ev-success"><i class="fa-solid fa-check"></i><h3>Application prepared</h3><p>Your stall request is ready for review.</p><button class="ev-btn alt" data-close-modal>Done</button></div></div></div></div>
+<div class="ev-modal" id="workshop-booking" aria-hidden="true"><div class="ev-modal-box" role="dialog" aria-modal="true" aria-labelledby="workshop-title"><div class="ev-modal-head"><h2 id="workshop-title">Propose a Workshop<?php if ($event['workshop']): ?> <small class="text-muted">· <?= ed($event['workshop']) ?></small><?php endif; ?></h2><button class="ev-close" data-close-modal aria-label="Close">&times;</button></div><div class="ev-modal-body"><form data-static-submit><div class="ev-fields"><label><span class="ev-label">Full name *</span><input class="ev-input" required></label><label><span class="ev-label">Email address *</span><input class="ev-input" type="email" required></label><label><span class="ev-label">Phone number *</span><input class="ev-input" type="tel" required></label><label><span class="ev-label">Workshop name *</span><input class="ev-input" required></label><label class="wide"><span class="ev-label">Workshop description *</span><textarea class="ev-textarea" required></textarea></label><label class="wide"><span class="ev-label">Space and equipment requirements</span><textarea class="ev-textarea"></textarea></label></div><button class="ev-btn" type="submit">Submit workshop proposal</button></form><div class="ev-success"><i class="fa-solid fa-check"></i><h3>Proposal prepared</h3><p>Your workshop proposal is ready for review.</p><button class="ev-btn alt" data-close-modal>Done</button></div></div></div></div>
 
-<div class="ev-modal" id="stall-booking" aria-hidden="true"><div class="ev-modal-box" role="dialog" aria-modal="true" aria-labelledby="stall-title"><div class="ev-modal-head"><h2 id="stall-title">Book a Stall <small class="text-muted">· ₹1,999</small></h2><button class="ev-close" data-close-modal aria-label="Close">&times;</button></div><div class="ev-modal-body"><form data-static-submit><div class="ev-fields"><label><span class="ev-label">Full Name *</span><input class="ev-input" required></label><label><span class="ev-label">Email Address *</span><input class="ev-input" type="email" required></label><label><span class="ev-label">Phone Number *</span><input class="ev-input" type="tel" required></label><label><span class="ev-label">Business / Brand Name</span><input class="ev-input"></label><label class="wide"><span class="ev-label">Full Address *</span><textarea class="ev-textarea" required></textarea></label><label><span class="ev-label">City</span><input class="ev-input"></label><label><span class="ev-label">What products/services will you display?</span><input class="ev-input"></label><label class="wide"><span class="ev-label">Stall Requirements / Special Request</span><textarea class="ev-textarea"></textarea></label><label class="wide"><span class="ev-label">Additional Message</span><textarea class="ev-textarea"></textarea></label></div><p class="mt-3 small"><b>Stall Booking Price: ₹1,999</b></p><button class="ev-btn" type="submit">Submit Stall Request</button></form><div class="ev-success"><i class="fa-solid fa-check"></i><h3>Request submitted</h3><p>Your stall booking request has been submitted and is awaiting admin approval.</p><button class="ev-btn alt" data-close-modal>Done</button></div></div></div></div>
-<div class="ev-modal" id="workshop-booking" aria-hidden="true"><div class="ev-modal-box" role="dialog" aria-modal="true" aria-labelledby="workshop-title"><div class="ev-modal-head"><h2 id="workshop-title">Organize a Workshop <small class="text-muted">· ₹1,599</small></h2><button class="ev-close" data-close-modal aria-label="Close">&times;</button></div><div class="ev-modal-body"><form data-static-submit><div class="ev-fields"><label><span class="ev-label">Full Name *</span><input class="ev-input" required></label><label><span class="ev-label">Email Address *</span><input class="ev-input" type="email" required></label><label><span class="ev-label">Phone Number *</span><input class="ev-input" type="tel" required></label><label><span class="ev-label">Organizer / Brand Name</span><input class="ev-input"></label><label class="wide"><span class="ev-label">Address *</span><textarea class="ev-textarea" required></textarea></label><label><span class="ev-label">City</span><input class="ev-input"></label><label><span class="ev-label">Workshop Name *</span><input class="ev-input" required></label><label><span class="ev-label">Workshop Category</span><input class="ev-input"></label><label><span class="ev-label">Expected Number of Participants / Seats *</span><input class="ev-input" type="number" required></label><label><span class="ev-label">Preferred Workshop Timing</span><input class="ev-input" placeholder="e.g. Day 2, 2–3:30 PM"></label><label class="wide"><span class="ev-label">Workshop Description *</span><textarea class="ev-textarea" required></textarea></label><label><span class="ev-label">Required Space / Setup</span><textarea class="ev-textarea"></textarea></label><label><span class="ev-label">Equipment Requirements</span><textarea class="ev-textarea"></textarea></label><label class="wide"><span class="ev-label">Additional Requirements / Message</span><textarea class="ev-textarea"></textarea></label></div><p class="mt-3 small"><b>Workshop Booking Price: ₹1,599</b></p><button class="ev-btn" type="submit">Submit Workshop Request</button></form><div class="ev-success"><i class="fa-solid fa-check"></i><h3>Request submitted</h3><p>Your workshop request has been submitted and is awaiting admin approval.</p><button class="ev-btn alt" data-close-modal>Done</button></div></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="../assets/js/bharatcraft.js"></script>
-<script src="../assets/js/event-management.js"></script>
+<script src="/conscious/assets/js/bharatcraft.js?v=20261017-1"></script>
+<script src="/conscious/assets/js/event-management.js?v=20261128-2"></script>
+<script src="/conscious/assets/js/event-detail-tabs.js?v=20261129-1"></script>
 </body>
 </html>

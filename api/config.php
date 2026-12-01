@@ -76,6 +76,7 @@ define('MAIL_TRANSPORT', getenv('MAIL_TRANSPORT') ?: (APP_ENV === 'local' ? 'log
 define('PRIVATE_STORAGE_PATH', getenv('PRIVATE_STORAGE_PATH') ?: dirname(__DIR__) . '/storage/private');
 define('MAX_UPLOAD_BYTES', (int)(getenv('MAX_UPLOAD_BYTES') ?: 10485760));
 define('CLAMAV_BINARY', getenv('CLAMAV_BINARY') ?: '');
+define('MALWARE_SCAN_MODE', strtolower(trim((string)(getenv('MALWARE_SCAN_MODE') ?: 'required'))));
 define('DOCUMENT_STORAGE_DRIVER', strtolower(trim((string)(getenv('DOCUMENT_STORAGE_DRIVER') ?: 'local'))));
 define('R2_ACCOUNT_ID', trim((string)(getenv('R2_ACCOUNT_ID') ?: '')));
 define('R2_ACCESS_KEY_ID', trim((string)(getenv('R2_ACCESS_KEY_ID') ?: '')));
@@ -123,6 +124,12 @@ if (!in_array(DOCUMENT_STORAGE_DRIVER, ['local', 'r2'], true)) {
     http_response_code(500);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['success' => false, 'message' => 'Document storage driver is not supported.']);
+    exit;
+}
+if (!in_array(MALWARE_SCAN_MODE, ['required', 'disabled'], true)) {
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => false, 'message' => 'Malware scan mode is not supported.']);
     exit;
 }
 if (DOCUMENT_STORAGE_DRIVER === 'r2' && (R2_ACCOUNT_ID === '' || R2_ACCESS_KEY_ID === '' || R2_SECRET_ACCESS_KEY === '' || R2_BUCKET === '')) {

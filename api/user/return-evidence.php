@@ -207,7 +207,7 @@ try {
 
     json_response(201, [
         'success'    => true,
-        'message'    => isset($scanStatus)&&$scanStatus==='bypassed' ? 'Evidence uploaded. Security scanning is disabled for local testing.' : 'Evidence uploaded and queued for security scanning.',
+        'message'    => isset($scanStatus)&&$scanStatus==='bypassed' ? malware_scan_bypass_message('Evidence') : 'Evidence uploaded and queued for security scanning.',
         'evidenceId' => $evidenceId,
         'fileId'     => $fileId,
         'scanStatus' => $createdAssetPath !== null ? ($scanStatus??'pending') : 'clean',
