@@ -34,6 +34,17 @@ foreach (['vendor' => 'partner', 'customer' => 'account', 'influencer' => 'creat
     }
 }
 
+// Mirror Apache's public asset aliases before resolving physical files.
+foreach (['admin' => 'admin', 'partner' => 'vendor', 'account' => 'customer', 'creator' => 'influencer'] as $public => $module) {
+    $assetPrefix = $public . '/assets/';
+    if (str_starts_with($relative, $assetPrefix)) {
+        $relative = 'portals/modules/' . $module . '/assets/' . substr($relative, strlen($assetPrefix));
+        $segments = explode('/', $relative);
+        $fileName = end($segments);
+        break;
+    }
+}
+
 $routes = [
     '#^join/?$#' => 'portals/modules/vendor/auth/register.php',
     '#^partner/?$#' => 'portals/modules/vendor/index.php',

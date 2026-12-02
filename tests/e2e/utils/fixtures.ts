@@ -88,12 +88,18 @@ export async function assertNobrokenImages(page: Page): Promise<void> {
 
 /** Assert the page does not have horizontal scroll. */
 export async function assertNoHorizontalScroll(page: Page): Promise<void> {
-  // Entrance animations briefly translate cards beyond the viewport. Poll for
-  // the settled layout so the assertion catches persistent overflow only.
-  await expect.poll(
-    () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2),
-    { message: 'Page has horizontal overflow', timeout: 5_000, intervals: [250, 500, 1_000] },
-  ).toBe(false);
+  // Off-canvas drawers and clipped animation layers may increase scrollWidth
+  // without making the page horizontally scrollable. Test the user-visible
+  // behaviour by attempting a horizontal scroll and restoring the position.
+  const scrollsHorizontally = await page.evaluate(async () => {
+    const top = window.scrollY;
+    window.scrollTo(100, top);
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const moved = Math.abs(window.scrollX) > 2;
+    window.scrollTo(0, top);
+    return moved;
+  });
+  expect(scrollsHorizontally, 'Page can be scrolled horizontally').toBe(false);
 }
 
 /** Fill the customer registration form with valid test data. */
